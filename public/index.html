@@ -57,22 +57,13 @@
 
     <!-- Sidebar footer -->
     <div class="sidebar-footer">
-      <!-- SQLite status -->
-      <div class="db-status">
-        <span class="status-dot"></span>
-        <div class="status-text">
-          <span class="status-label">SQLite Connected</span>
-          <span class="status-semester" id="sidebar-semester">Fall Semester</span>
-        </div>
-      </div>
-      <!-- OneDrive sync status -->
-      <div class="db-status od-status-bar" id="od-sidebar-bar" style="margin-top:.5rem">
+      <!-- Excel Online via Power Automate status -->
+      <div class="db-status od-status-bar" id="od-sidebar-bar">
         <span class="status-dot od-dot" id="od-sidebar-dot" style="background:#D8C5B5"></span>
         <div class="status-text">
-          <span class="status-label" id="od-sidebar-label">OneDrive</span>
-          <span class="status-semester" id="od-sidebar-sub">Not configured</span>
+          <span class="status-label" id="od-sidebar-label">Power Automate</span>
+          <span class="status-semester" id="od-sidebar-sub">Checking…</span>
         </div>
-        <span class="od-pending-badge" id="od-pending-badge" style="display:none">0</span>
       </div>
     </div>
   </aside>
@@ -335,7 +326,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                 <span>Enrollment Note</span>
               </div>
-              <p class="note-text">Records are saved directly to the local SQLite database and become immediately available for Excel export.</p>
+              <p class="note-text">Records are saved directly to your OneDrive Excel Online workbook (<code>StudentsTable</code>) via Microsoft Power Automate and are immediately available for Excel export.</p>
             </div>
           </div>
         </div>
@@ -419,8 +410,8 @@
       <section class="page" id="page-export-data" style="display:none">
         <div class="page-header">
           <div>
-            <h2 class="page-title">Data Export &amp; System Settings</h2>
-            <p class="page-subtitle">Generate formatted Excel workbooks via ExcelJS and manage SQLite administration preferences.</p>
+            <h2 class="page-title">Export Student Data</h2>
+            <p class="page-subtitle">Generate formatted local Excel workbooks via ExcelJS from live Excel Online records.</p>
           </div>
         </div>
 
@@ -487,14 +478,14 @@
       <section class="page" id="page-settings" style="display:none">
         <div class="page-header">
           <div>
-            <h2 class="page-title">Data Export &amp; System Settings</h2>
-            <p class="page-subtitle">Generate formatted Excel workbooks via ExcelJS and manage SQLite administration preferences.</p>
+            <h2 class="page-title">System Settings</h2>
+            <p class="page-subtitle">Manage academic administration preferences and Power Automate Excel Online integration.</p>
           </div>
         </div>
 
         <div class="card">
-          <h3 class="card-title">System &amp; Database Settings</h3>
-          <p class="card-subtitle">Configure active academic term, Student ID formatting, and SQLite connection status.</p>
+          <h3 class="card-title">System Preferences</h3>
+          <p class="card-subtitle">Configure active academic term and default Student ID prefix.</p>
 
           <div class="form-row" style="margin-top:1.5rem">
             <div class="form-group">
@@ -511,31 +502,17 @@
             </div>
           </div>
 
-          <!-- DB status -->
-          <div class="db-status-card">
-            <div class="db-status-left">
-              <div class="db-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
-              </div>
-              <div>
-                <div class="db-name">SQLite Database</div>
-                <div class="db-desc">Connected to students.db via Node.js &amp; Express.js</div>
-              </div>
-            </div>
-            <span class="health-badge">Healthy</span>
-          </div>
-
           <div class="form-actions">
             <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
           </div>
         </div>
 
-        <!-- ── OneDrive Integration card ── -->
+        <!-- ── Power Automate / Excel Online Integration card ── -->
         <div class="card" id="od-integration-card">
           <div class="card-header-row">
             <div>
-              <h3 class="card-title">Microsoft Excel Online Integration</h3>
-              <p class="card-subtitle">Connect your Microsoft account to sync student records directly to your OneDrive workbook.</p>
+              <h3 class="card-title">Microsoft Excel Online via Power Automate</h3>
+              <p class="card-subtitle">Sync student records directly with your existing OneDrive Excel workbook (<code>StudentsTable</code>) through Microsoft Power Automate.</p>
             </div>
             <span class="od-status-pill" id="od-status-pill">
               <span class="od-pill-dot" id="od-pill-dot"></span>
@@ -543,23 +520,23 @@
             </span>
           </div>
 
-          <!-- Connection details -->
+          <!-- Connection details (no secrets or URLs exposed) -->
           <div class="od-info-grid" id="od-info-grid">
             <div class="od-info-row">
-              <span class="od-info-key">Microsoft Account</span>
-              <span class="od-info-val" id="od-info-account">—</span>
+              <span class="od-info-key">Integration Layer</span>
+              <span class="od-info-val">Microsoft Power Automate (HTTP Trigger)</span>
             </div>
             <div class="od-info-row">
-              <span class="od-info-key">OneDrive Workbook</span>
-              <span class="od-info-val" id="od-info-workbook">—</span>
+              <span class="od-info-key">Excel Table</span>
+              <span class="od-info-val" id="pa-info-table">StudentsTable</span>
+            </div>
+            <div class="od-info-row">
+              <span class="od-info-key">Backend Configuration</span>
+              <span class="od-info-val" id="pa-info-config">—</span>
             </div>
             <div class="od-info-row">
               <span class="od-info-key">Connection Status</span>
-              <span class="od-info-val" id="od-info-status">—</span>
-            </div>
-            <div class="od-info-row">
-              <span class="od-info-key">Pending / Failed Syncs</span>
-              <span class="od-info-val" id="od-info-pending">—</span>
+              <span class="od-info-val" id="pa-info-status">—</span>
             </div>
           </div>
 
@@ -567,29 +544,21 @@
           <div id="od-not-configured-notice" class="od-notice" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <div>
-              <strong>Azure App Registration required.</strong>
-              Fill in <code>AZURE_CLIENT_ID</code>, <code>AZURE_TENANT_ID</code>, and <code>AZURE_CLIENT_SECRET</code>
-              in the <code>.env</code> file, then restart the server. See the README for step-by-step instructions.
+              <strong>Power Automate configuration required.</strong>
+              Set <code>POWER_AUTOMATE_FLOW_URL</code> and <code>POWER_AUTOMATE_SHARED_SECRET</code>
+              in the backend <code>.env</code> file, then restart the server. See <code>README.md</code> for setup instructions.
             </div>
           </div>
 
           <!-- Action buttons -->
           <div class="od-actions">
-            <a class="btn btn-primary" href="/api/onedrive/connect" id="od-connect-btn">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-              Connect Microsoft Account
-            </a>
-            <button class="btn btn-ghost" onclick="testOneDriveConnection()" id="od-test-btn">
+            <button class="btn btn-primary" onclick="testPowerAutomateConnection()" id="od-test-btn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
               Test Connection
             </button>
-            <button class="btn btn-ghost" onclick="syncPendingRecords()" id="od-sync-btn">
+            <button class="btn btn-ghost" onclick="loadPowerAutomateStatus()" id="pa-refresh-btn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.01-5"/></svg>
-              Sync Pending Records
-            </button>
-            <button class="btn btn-ghost od-disconnect-btn" onclick="disconnectOneDrive()" id="od-disconnect-btn" style="display:none">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-              Disconnect
+              Refresh Status
             </button>
           </div>
 
@@ -608,7 +577,7 @@
 <div class="modal-overlay" id="edit-modal" style="display:none">
   <div class="modal">
     <div class="modal-header">
-      <h3>Edit Student</h3>
+      <h3>Edit Student <span id="edit-student-id-badge" class="record-badge" style="margin-left:.5rem"></span></h3>
       <button class="modal-close" onclick="closeEditModal()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>

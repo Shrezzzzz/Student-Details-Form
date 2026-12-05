@@ -1,0 +1,59 @@
+{
+  "students": [
+    {
+      "id": 1,
+      "student_id": "STU-1001",
+      "name": "Maya Lin",
+      "dob": "2004-03-14",
+      "subject": "Computer Science",
+      "created_at": "2026-12-05 08:11:17",
+      "sync_status": "pending",
+      "excel_row_id": null
+    },
+    {
+      "id": 2,
+      "student_id": "STU-1002",
+      "name": "Liam O Connor",
+      "dob": "2003-11-22",
+      "subject": "Mathematics",
+      "created_at": "2026-12-05 08:11:17",
+      "sync_status": "pending",
+      "excel_row_id": null
+    },
+    {
+      "id": 3,
+      "student_id": "STU-1003",
+      "name": "Priya Patel",
+      "dob": "2004-07-08",
+      "subject": "Physics",
+      "created_at": "2026-12-05 08:11:17",
+      "sync_status": "pending",
+      "excel_row_id": null
+    },
+    {
+      "id": 4,
+      "student_id": "STU-1004",
+      "name": "Shreya Chowdhury",
+      "dob": "2004-08-08",
+      "subject": "Computer Science",
+      "created_at": "2026-12-05 08:14:23",
+      "sync_status": "pending",
+      "excel_row_id": null
+    }
+  ],
+  "settings": [
+    {
+      "key": "id_counter",
+      "value": "1005"
+    },
+    {
+      "key": "academic_term",
+      "value": "Fall Semester"
+    },
+    {
+      "key": "id_prefix",
+      "value": "STU-"
+    }
+  ],
+  "exportedAt": "2026-12-05T08:29:09.144Z"
+}

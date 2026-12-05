@@ -12,7 +12,7 @@ const state = {
   dash: {
     data: [], filtered: [],
     page: 1, perPage: 6,
-    sortCol: 'created_at', sortDir: 'desc',
+    sortCol: 'student_id', sortDir: 'desc',
     search: '', subject: 'All',
   },
   /* records table */
@@ -33,7 +33,7 @@ const PAGE_TITLES = {
   'dashboard':       'Dashboard',
   'add-student':     'Add Student',
   'student-records': 'Student Records',
-  'export-data':     'Export & Settings',
+  'export-data':     'Export Data',
   'settings':        'Settings',
 };
 
@@ -72,10 +72,21 @@ async function apiFetch(path, opts = {}) {
     headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
     ...opts,
   });
+  const contentType = res.headers.get('content-type') || '';
+  const isJson = contentType.includes('application/json');
+
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: 'Network error' }));
-    throw new Error(err.error || 'Request failed');
+    if (isJson) {
+      const err = await res.json().catch(() => ({ error: `Request failed (HTTP ${res.status})` }));
+      throw new Error(err.error || `Request failed (HTTP ${res.status})`);
+    }
+    throw new Error(`Server returned HTTP ${res.status}. Restart the Node server if you recently updated backend files.`);
   }
+
+  if (!isJson) {
+    throw new Error('Server returned an unexpected non-JSON response. Restart the Node server if you recently updated backend files.');
+  }
+
   return res.json();
 }
 
@@ -89,7 +100,7 @@ function toast(msg, type = 'success') {
   const icon = type === 'success'
     ? `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>`
     : `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
-  t.innerHTML = icon + `<span>${msg}</span>`;
+  t.innerHTML = icon + `<span>${escHtml(msg)}</span>`;
   container.appendChild(t);
   setTimeout(() => t.remove(), 3500);
 }
@@ -165,7 +176,7 @@ function subjectBadge(subject) {
     'Mathematics':      'badge-math',
     'Physics':          'badge-phys',
   }[subject] || 'badge-cs';
-  return `<span class="badge ${cls}">${subject}</span>`;
+  return `<span class="badge ${cls}">${escHtml(subject)}</span>`;
 }
 
 /* ──────────────────────────────────────────────────────────
@@ -234,8 +245,10 @@ function buildPagination(containerId, showingId, total, page, perPage, onPage) {
    PAGE: DASHBOARD
 ════════════════════════════════════════════════════════════ */
 async function initDashboard() {
-  await loadStats();
-  await loadDashTable();
+  await Promise.allSettled([
+    loadStats(),
+    loadDashTable(),
+  ]);
 }
 
 async function loadStats() {
@@ -252,11 +265,12 @@ async function loadStats() {
 
 async function loadDashTable() {
   try {
-    const students = await apiFetch('/api/students');
+    const res = await apiFetch('/api/students');
+    const students = Array.isArray(res) ? res : (res.students || []);
     state.dash.data = students;
     renderDashTable();
   } catch (e) {
-    toast('Failed to load students.', 'error');
+    toast(e.message || 'Failed to load students.', 'error');
   }
 }
 
@@ -288,16 +302,16 @@ function renderDashTable() {
 
   tbody.innerHTML = slice.map(st => `
     <tr>
-      <td class="student-id-cell">${st.student_id}</td>
+      <td class="student-id-cell">${escHtml(st.student_id)}</td>
       <td><strong>${escHtml(st.name)}</strong></td>
       <td>${fmtDate(st.dob)}</td>
       <td>${subjectBadge(st.subject)}</td>
       <td>
         <div class="action-btns">
-          <button class="action-btn" onclick="openEditModal(${st.id})" title="Edit">
+          <button class="action-btn" data-action="edit" data-student-id="${escHtml(st.student_id)}" title="Edit">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           </button>
-          <button class="action-btn del" onclick="openDeleteModal(${st.id}, '${escHtml(st.name)}')" title="Delete">
+          <button class="action-btn del" data-action="delete" data-student-id="${escHtml(st.student_id)}" data-student-name="${escHtml(st.name)}" title="Delete">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
           </button>
         </div>
@@ -338,7 +352,8 @@ async function initAddStudent() {
 
 async function loadRecentRegistrations() {
   try {
-    const recent = await apiFetch('/api/recent');
+    const res = await apiFetch('/api/recent');
+    const recent = Array.isArray(res) ? res : (res.students || []);
     const list = document.getElementById('recent-list');
     if (recent.length === 0) {
       list.innerHTML = '<div class="recent-empty">No students registered yet.</div>';
@@ -348,7 +363,7 @@ async function loadRecentRegistrations() {
       <div class="recent-item">
         <div class="recent-info">
           <span class="recent-name">${escHtml(s.name)}</span>
-          <span class="recent-id">${s.student_id}</span>
+          <span class="recent-id">${escHtml(s.student_id)}</span>
         </div>
         ${subjectBadge(s.subject)}
       </div>
@@ -376,12 +391,13 @@ async function initRecords() {
 
 async function loadRecordsTable() {
   try {
-    const students = await apiFetch('/api/students');
+    const res = await apiFetch('/api/students');
+    const students = Array.isArray(res) ? res : (res.students || []);
     state.rec.data = students;
     updateTabCounts(students);
     renderRecordsTable();
   } catch (e) {
-    toast('Failed to load records.', 'error');
+    toast(e.message || 'Failed to load records.', 'error');
   }
 }
 
@@ -421,16 +437,16 @@ function renderRecordsTable() {
 
   tbody.innerHTML = slice.map(st => `
     <tr>
-      <td class="student-id-cell">${st.student_id}</td>
+      <td class="student-id-cell">${escHtml(st.student_id)}</td>
       <td><strong>${escHtml(st.name)}</strong></td>
       <td>${fmtDate(st.dob)}</td>
       <td>${subjectBadge(st.subject)}</td>
       <td>
         <div class="action-btns">
-          <button class="action-btn" onclick="openEditModal(${st.id})" title="Edit">
+          <button class="action-btn" data-action="edit" data-student-id="${escHtml(st.student_id)}" title="Edit">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           </button>
-          <button class="action-btn del" onclick="openDeleteModal(${st.id}, '${escHtml(st.name)}')" title="Delete">
+          <button class="action-btn del" data-action="delete" data-student-id="${escHtml(st.student_id)}" data-student-name="${escHtml(st.name)}" title="Delete">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
           </button>
         </div>
@@ -541,6 +557,8 @@ async function initSettings() {
     if (termEl && settings.academic_term)  termEl.value   = settings.academic_term;
     if (prefixEl && settings.id_prefix)    prefixEl.value = settings.id_prefix;
   } catch { /* non-fatal */ }
+
+  await loadPowerAutomateStatus();
 }
 
 async function saveSettings() {
@@ -552,7 +570,8 @@ async function saveSettings() {
       body: JSON.stringify({ academic_term: term, id_prefix: prefix }),
     });
     state.settings = settings;
-    document.getElementById('sidebar-semester').textContent = settings.academic_term || '';
+    const semEl = document.getElementById('sidebar-semester');
+    if (semEl) semEl.textContent = settings.academic_term || '';
     toast('Settings saved successfully!', 'success');
   } catch (e) {
     toast('Failed to save settings: ' + e.message, 'error');
@@ -562,13 +581,16 @@ async function saveSettings() {
 /* ═══════════════════════════════════════════════════════════
    EDIT MODAL
 ════════════════════════════════════════════════════════════ */
-async function openEditModal(id) {
+async function openEditModal(studentId) {
   try {
-    const student = await apiFetch(`/api/students/${id}`);
-    document.getElementById('edit-id').value      = student.id;
+    const res = await apiFetch(`/api/students/${encodeURIComponent(studentId)}`);
+    const student = res.student || res;
+    document.getElementById('edit-id').value      = student.student_id;
     document.getElementById('edit-name').value    = student.name;
     document.getElementById('edit-dob').value     = student.dob;
     document.getElementById('edit-subject').value = student.subject;
+    const badge = document.getElementById('edit-student-id-badge');
+    if (badge) badge.textContent = student.student_id;
     clearErrors('edit-name-err','edit-dob-err','edit-subject-err');
     document.getElementById('edit-modal').style.display = 'flex';
   } catch (e) {
@@ -583,9 +605,9 @@ function closeEditModal() {
 /* ═══════════════════════════════════════════════════════════
    DELETE MODAL
 ════════════════════════════════════════════════════════════ */
-function openDeleteModal(id, name) {
-  state.deleteId = id;
-  document.getElementById('delete-student-name').textContent = name;
+function openDeleteModal(studentId, name) {
+  state.deleteId = studentId;
+  document.getElementById('delete-student-name').textContent = `${name} (${studentId})`;
   document.getElementById('delete-modal').style.display = 'flex';
 }
 
@@ -597,7 +619,7 @@ function closeDeleteModal() {
 async function confirmDelete() {
   if (!state.deleteId) return;
   try {
-    await apiFetch(`/api/students/${state.deleteId}`, { method: 'DELETE' });
+    await apiFetch(`/api/students/${encodeURIComponent(state.deleteId)}`, { method: 'DELETE' });
     closeDeleteModal();
     toast('Student deleted successfully.', 'success');
     await refreshAllData();
@@ -642,6 +664,7 @@ async function refreshAllData() {
     loadDashTable(),
     loadRecordsTable(),
     loadRecentRegistrations(),
+    pollPowerAutomateStatus(),
   ]);
 }
 
@@ -688,6 +711,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   });
 
+  /* ── Delegated edit/delete buttons on tables ── */
+  ['dash-tbody', 'rec-tbody'].forEach(tbodyId => {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody) return;
+    tbody.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const studentId = btn.dataset.studentId;
+      if (!studentId) return;
+      if (btn.dataset.action === 'edit') {
+        openEditModal(studentId);
+      } else if (btn.dataset.action === 'delete') {
+        openDeleteModal(studentId, btn.dataset.studentName || studentId);
+      }
+    });
+  });
+
   /* ── Dashboard add-student form ── */
   document.getElementById('dash-add-form').addEventListener('submit', async e => {
     e.preventDefault();
@@ -695,6 +735,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       'dash-name','dash-dob','dash-subject',
       'dash-name-err','dash-dob-err','dash-subject-err')) return;
 
+    const btn = e.target.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
     try {
       await apiFetch('/api/students', {
         method: 'POST',
@@ -707,8 +749,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       clearDashForm();
       toast('Student registered successfully!', 'success');
       await refreshAllData();
-    } catch (e) {
-      toast(e.message, 'error');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      if (btn) btn.disabled = false;
     }
   });
 
@@ -719,6 +763,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       'add-name','add-dob','add-subject',
       'add-name-err','add-dob-err','add-subject-err')) return;
 
+    const btn = e.target.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
     try {
       await apiFetch('/api/students', {
         method: 'POST',
@@ -731,8 +777,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       clearAddForm();
       toast('Student registered successfully!', 'success');
       await refreshAllData();
-    } catch (e) {
-      toast(e.message, 'error');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      if (btn) btn.disabled = false;
     }
   });
 
@@ -743,9 +791,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       'edit-name','edit-dob','edit-subject',
       'edit-name-err','edit-dob-err','edit-subject-err')) return;
 
-    const id = document.getElementById('edit-id').value;
+    const studentId = document.getElementById('edit-id').value;
+    const btn = e.target.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
     try {
-      await apiFetch(`/api/students/${id}`, {
+      await apiFetch(`/api/students/${encodeURIComponent(studentId)}`, {
         method: 'PUT',
         body: JSON.stringify({
           name:    document.getElementById('edit-name').value.trim(),
@@ -756,8 +806,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       closeEditModal();
       toast('Student updated successfully!', 'success');
       await refreshAllData();
-    } catch (e) {
-      toast(e.message, 'error');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      if (btn) btn.disabled = false;
     }
   });
 
@@ -809,222 +861,132 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (e.target === e.currentTarget) closeDeleteModal();
   });
 
-  /* ── Load settings for sidebar semester label ── */
+  /* ── Load settings ── */
   try {
     const settings = await apiFetch('/api/settings');
     state.settings = settings;
-    document.getElementById('sidebar-semester').textContent = settings.academic_term || '';
+    const semEl = document.getElementById('sidebar-semester');
+    if (semEl) semEl.textContent = settings.academic_term || '';
   } catch { /* non-fatal */ }
 
-  /* ── Init first page ── */
+  /* ── Init first page & sidebar Power Automate status ── */
   navigateTo('dashboard');
+  pollPowerAutomateStatus();
+  setInterval(pollPowerAutomateStatus, 30_000);
 });
 
 /* ═══════════════════════════════════════════════════════════
-   ONEDRIVE INTEGRATION — Client-Side
+   POWER AUTOMATE INTEGRATION — Client-Side
 ════════════════════════════════════════════════════════════ */
 
-// Colours matching the sidebar dot
-const OD_COLOURS = {
+const PA_COLOURS = {
   connected:      '#718A73',   // success green
-  syncing:        '#A88F7A',   // accent
   error:          '#B65F55',   // error red
-  failed:         '#B65F55',
-  disconnected:   '#D8C5B5',   // muted
-  not_configured: '#D8C5B5',
+  not_configured: '#D8C5B5',   // muted
 };
 
-const OD_LABELS = {
-  connected:      'OneDrive Connected',
-  syncing:        'OneDrive Syncing',
-  error:          'Sync Failed',
-  failed:         'Sync Failed',
-  disconnected:   'OneDrive Disconnected',
-  not_configured: 'OneDrive: Not configured',
+const PA_LABELS = {
+  connected:      'Excel Connected',
+  error:          'Flow Error',
+  not_configured: 'Power Automate',
 };
 
-// ── Sidebar indicator update ──────────────────────────────
-function updateSidebarOneDriveStatus(statusData) {
-  const dot     = document.getElementById('od-sidebar-dot');
-  const label   = document.getElementById('od-sidebar-label');
-  const sub     = document.getElementById('od-sidebar-sub');
-  const badge   = document.getElementById('od-pending-badge');
+function updateSidebarPowerAutomateStatus(statusData) {
+  const dot   = document.getElementById('od-sidebar-dot');
+  const label = document.getElementById('od-sidebar-label');
+  const sub   = document.getElementById('od-sidebar-sub');
 
-  const key = statusData?.status || 'disconnected';
-  if (dot)   dot.style.background = OD_COLOURS[key] || OD_COLOURS.disconnected;
-  if (label) label.textContent    = OD_LABELS[key]  || 'OneDrive';
+  const key = statusData?.status || 'not_configured';
+  if (dot)   dot.style.background = PA_COLOURS[key] || PA_COLOURS.not_configured;
+  if (label) label.textContent    = PA_LABELS[key]  || 'Power Automate';
 
   if (statusData?.connected) {
-    if (sub) sub.textContent = statusData.workbookName || 'Workbook linked';
+    if (sub) sub.textContent = `${statusData.tableName || 'StudentsTable'} (${statusData.rowCount ?? 0})`;
   } else if (key === 'not_configured') {
-    if (sub) sub.textContent = 'Fill in .env to enable';
+    if (sub) sub.textContent = 'Set .env to enable';
   } else {
-    if (sub) sub.textContent = 'Not connected';
-  }
-
-  const pending = statusData?.pendingCount || 0;
-  if (badge) {
-    badge.textContent    = pending;
-    badge.style.display  = pending > 0 ? '' : 'none';
+    if (sub) sub.textContent = 'Check connection';
   }
 }
 
-// ── Settings page: load OneDrive status ───────────────────
-async function loadOneDriveStatus() {
-  const pill    = document.getElementById('od-status-pill');
-  const account = document.getElementById('od-info-account');
-  const wb      = document.getElementById('od-info-workbook');
-  const stat    = document.getElementById('od-info-status');
-  const pending = document.getElementById('od-info-pending');
-  const notice  = document.getElementById('od-not-configured-notice');
-  const connBtn = document.getElementById('od-connect-btn');
-  const discBtn = document.getElementById('od-disconnect-btn');
+async function loadPowerAutomateStatus() {
+  const pill   = document.getElementById('od-status-pill');
+  const tbl    = document.getElementById('pa-info-table');
+  const cfg    = document.getElementById('pa-info-config');
+  const stat   = document.getElementById('pa-info-status');
+  const notice = document.getElementById('od-not-configured-notice');
 
-  if (!pill) return;   // settings page not rendered yet
+  if (!pill) return;
 
   try {
-    const data = await apiFetch('/api/onedrive/status');
+    const data = await apiFetch('/api/power-automate/status');
+    updateSidebarPowerAutomateStatus(data);
 
-    updateSidebarOneDriveStatus(data);
+    if (tbl) tbl.textContent = data.tableName || 'StudentsTable';
 
-    // Not configured state
     if (!data.configured) {
-      pill.className  = 'od-status-pill disconnected';
+      pill.className = 'od-status-pill disconnected';
       pill.querySelector('#od-pill-label').textContent = 'Not configured';
-      if (notice)  notice.style.display  = '';
-      if (connBtn) connBtn.style.display = 'none';
-      if (account) account.textContent   = '—';
-      if (wb)      wb.textContent        = '—';
-      if (stat)    stat.textContent      = 'Azure credentials not set in .env';
-      if (pending) pending.textContent   = '—';
+      if (notice) notice.style.display = '';
+      if (cfg)  cfg.textContent = 'Not configured in backend .env';
+      if (stat) stat.textContent = 'Waiting for backend .env configuration';
       return;
     }
 
     if (notice) notice.style.display = 'none';
+    if (cfg) cfg.textContent = 'Configured (stored securely on backend)';
 
     if (data.connected) {
       pill.className = 'od-status-pill connected';
       pill.querySelector('#od-pill-label').textContent = 'Connected';
-      if (connBtn) connBtn.textContent = '↻ Reconnect';
-      if (discBtn) discBtn.style.display = '';
-      if (account) account.textContent = data.userEmail || data.userName || '—';
-      if (wb)      wb.textContent      = data.workbookName || '—';
-      if (stat)    stat.innerHTML      = '<span style="color:var(--success)">● Connected</span>';
-      if (pending) pending.textContent = `${data.pendingCount || 0} record(s) awaiting sync`;
+      if (stat) stat.innerHTML = `<span style="color:var(--success)">● Connected (${escHtml(String(data.rowCount ?? 0))} records)</span>`;
     } else {
       pill.className = 'od-status-pill error';
-      pill.querySelector('#od-pill-label').textContent = 'Disconnected';
-      if (connBtn) connBtn.textContent = 'Connect Microsoft Account';
-      if (discBtn) discBtn.style.display = 'none';
-      if (account) account.textContent = '—';
-      if (wb)      wb.textContent      = '—';
-      if (stat)    stat.innerHTML      = `<span style="color:var(--error)">● ${data.message || 'Not connected'}</span>`;
-      if (pending) pending.textContent = `${data.pendingCount || 0} record(s) awaiting sync`;
+      pill.querySelector('#od-pill-label').textContent = 'Error';
+      if (stat) stat.innerHTML = `<span style="color:var(--error)">● ${escHtml(data.message || 'Connection failed')}</span>`;
     }
   } catch (err) {
-    if (pill) {
-      pill.className = 'od-status-pill error';
-      pill.querySelector('#od-pill-label').textContent = 'Error';
-    }
+    pill.className = 'od-status-pill error';
+    pill.querySelector('#od-pill-label').textContent = 'Error';
+    if (stat) stat.innerHTML = `<span style="color:var(--error)">● ${escHtml(err.message)}</span>`;
   }
 }
 
-// ── Test connection ───────────────────────────────────────
-async function testOneDriveConnection() {
+async function testPowerAutomateConnection() {
   const resultBox = document.getElementById('od-test-result');
+  const btn = document.getElementById('od-test-btn');
+  if (btn) btn.disabled = true;
   if (resultBox) {
     resultBox.style.display = '';
     resultBox.className     = 'od-test-result';
-    resultBox.textContent   = 'Testing connection…';
+    resultBox.textContent   = 'Testing Power Automate connection…';
   }
 
   try {
-    const result = await apiFetch('/api/onedrive/test-connection', { method: 'POST' });
+    const result = await apiFetch('/api/power-automate/test-connection', { method: 'POST' });
     if (resultBox) {
       resultBox.className   = `od-test-result ${result.success ? 'success' : 'error'}`;
-      if (result.success) {
-        resultBox.innerHTML =
-          `✅ ${result.message}<br>` +
-          `Worksheets: ${(result.worksheets || []).join(', ') || 'none'}<br>` +
-          `Tables: ${(result.tables || []).join(', ') || 'none'}`;
-      } else {
-        resultBox.textContent = `❌ ${result.message}`;
-      }
+      resultBox.textContent = result.success
+        ? `✅ ${result.message}`
+        : `❌ ${result.message}`;
     }
-    toast(result.success ? 'Connection test passed!' : result.message, result.success ? 'success' : 'error');
-    await loadOneDriveStatus();
+    toast(result.success ? 'Power Automate connection passed!' : result.message, result.success ? 'success' : 'error');
+    await loadPowerAutomateStatus();
   } catch (err) {
     if (resultBox) {
       resultBox.className   = 'od-test-result error';
       resultBox.textContent = `❌ ${err.message}`;
     }
     toast(err.message, 'error');
-  }
-}
-
-// ── Sync pending records ──────────────────────────────────
-async function syncPendingRecords() {
-  const btn = document.getElementById('od-sync-btn');
-  if (btn) { btn.disabled = true; btn.textContent = 'Syncing…'; }
-
-  try {
-    const result = await apiFetch('/api/onedrive/sync-pending', { method: 'POST' });
-    toast(result.message, result.success ? 'success' : 'error');
-    await loadOneDriveStatus();
-    await loadStats();
-  } catch (err) {
-    toast(err.message, 'error');
+    await loadPowerAutomateStatus();
   } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.01-5"/></svg> Sync Pending Records`;
-    }
+    if (btn) btn.disabled = false;
   }
 }
 
-// ── Disconnect ────────────────────────────────────────────
-async function disconnectOneDrive() {
-  if (!confirm('Disconnect your Microsoft account? Pending records will not be synced until you reconnect.')) return;
+async function pollPowerAutomateStatus() {
   try {
-    await apiFetch('/api/onedrive/disconnect', { method: 'POST' });
-    toast('Disconnected from Microsoft account.', 'success');
-    await loadOneDriveStatus();
-  } catch (err) {
-    toast(err.message, 'error');
-  }
-}
-
-// ── Poll sidebar indicator every 30s ─────────────────────
-async function pollOneDriveStatus() {
-  try {
-    const data = await apiFetch('/api/onedrive/status');
-    updateSidebarOneDriveStatus(data);
+    const data = await apiFetch('/api/power-automate/status');
+    updateSidebarPowerAutomateStatus(data);
   } catch { /* non-fatal */ }
 }
-
-// ── Patch initSettings to also load OneDrive status ──────
-const _originalInitSettings = typeof initSettings === 'function' ? initSettings : null;
-// Redefine initSettings to include OD status load
-// (original is defined in the main script block above)
-async function initSettings() {
-  // Load SQLite settings
-  try {
-    const settings = await apiFetch('/api/settings');
-    state.settings = settings;
-    const termEl   = document.getElementById('settings-term');
-    const prefixEl = document.getElementById('settings-prefix');
-    if (termEl && settings.academic_term)  termEl.value   = settings.academic_term;
-    if (prefixEl && settings.id_prefix)    prefixEl.value = settings.id_prefix;
-  } catch { /* non-fatal */ }
-
-  // Load OneDrive status
-  await loadOneDriveStatus();
-}
-
-// ── Boot: start sidebar poll ──────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
-  // Initial sidebar status check
-  pollOneDriveStatus();
-  // Poll every 30 seconds
-  setInterval(pollOneDriveStatus, 30_000);
-});
