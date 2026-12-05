@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudentHub — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     APP SHELL
+══════════════════════════════════════════ -->
+<div class="app-shell">
+
+  <!-- ── Sidebar ───────────────────────────── -->
+  <aside class="sidebar">
+    <!-- Brand -->
+    <div class="sidebar-brand">
+      <div class="brand-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">StudentHub</span>
+        <span class="brand-sub">Academic Admin</span>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-page="dashboard">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </a>
+      <a href="#" class="nav-item" data-page="add-student">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/></svg>
+        Add Student
+      </a>
+      <a href="#" class="nav-item" data-page="student-records">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+        Student Records
+      </a>
+      <a href="#" class="nav-item" data-page="export-data">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export Data
+      </a>
+      <a href="#" class="nav-item" data-page="settings">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </a>
+    </nav>
+
+    <!-- Sidebar footer -->
+    <div class="sidebar-footer">
+      <!-- SQLite status -->
+      <div class="db-status">
+        <span class="status-dot"></span>
+        <div class="status-text">
+          <span class="status-label">SQLite Connected</span>
+          <span class="status-semester" id="sidebar-semester">Fall Semester</span>
+        </div>
+      </div>
+      <!-- OneDrive sync status -->
+      <div class="db-status od-status-bar" id="od-sidebar-bar" style="margin-top:.5rem">
+        <span class="status-dot od-dot" id="od-sidebar-dot" style="background:#D8C5B5"></span>
+        <div class="status-text">
+          <span class="status-label" id="od-sidebar-label">OneDrive</span>
+          <span class="status-semester" id="od-sidebar-sub">Not configured</span>
+        </div>
+        <span class="od-pending-badge" id="od-pending-badge" style="display:none">0</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main area ──────────────────────────── -->
+  <div class="main-area">
+
+    <!-- Top navbar -->
+    <header class="topbar">
+      <h1 class="topbar-title" id="topbar-title">Dashboard</h1>
+      <div class="topbar-right">
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" class="topbar-search" id="global-search" placeholder="Search students by name or ID…" />
+        </div>
+        <button class="icon-btn" title="Notifications" aria-label="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </button>
+        <div class="user-profile">
+          <div class="user-avatar">EV</div>
+          <div class="user-info">
+            <span class="user-name">Dr. Elena Vance</span>
+            <span class="user-role">Academic Registrar</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page content -->
+    <main class="page-content">
+
+      <!-- ════════════════════════════
+           PAGE: DASHBOARD
+      ════════════════════════════ -->
+      <section class="page" id="page-dashboard">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title">Student Administration</h2>
+            <p class="page-subtitle">Register new students, manage department rosters, and export academic records.</p>
+          </div>
+          <button class="btn btn-excel" onclick="triggerExport()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+            Export to Excel
+          </button>
+        </div>
+
+        <!-- Stats cards -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Total Students</span>
+              <div class="stat-icon stat-icon--total">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
+            </div>
+            <div class="stat-number" id="stat-total">—</div>
+            <div class="stat-desc">Enrolled across all tracks</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Computer Science Students</span>
+              <div class="stat-icon stat-icon--cs">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              </div>
+            </div>
+            <div class="stat-number" id="stat-cs">—</div>
+            <div class="stat-desc">Algorithms &amp; software</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Mathematics Students</span>
+              <div class="stat-icon stat-icon--math">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="12" y1="6" x2="12" y2="14"/><line x1="8" y1="18" x2="16" y2="18"/></svg>
+              </div>
+            </div>
+            <div class="stat-number" id="stat-math">—</div>
+            <div class="stat-desc">Pure &amp; applied mathematics</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Physics Students</span>
+              <div class="stat-icon stat-icon--phys">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2v-4M9 21H5a2 2 0 0 1-2-2v-4m0 0h18"/></svg>
+              </div>
+            </div>
+            <div class="stat-number" id="stat-phys">—</div>
+            <div class="stat-desc">Theoretical &amp; experimental</div>
+          </div>
+        </div>
+
+        <!-- Add Student card -->
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <h3 class="card-title">Add Student</h3>
+              <p class="card-subtitle">Complete all required fields to register a new student record.</p>
+            </div>
+            <span class="required-note">* Required fields</span>
+          </div>
+
+          <form id="dash-add-form" class="add-form" novalidate>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Student Name <span class="req">*</span></label>
+                <input type="text" id="dash-name" class="form-input" placeholder="e.g., Maya Lin" autocomplete="off" />
+                <span class="form-error" id="dash-name-err"></span>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Date of Birth <span class="req">*</span></label>
+                <input type="date" id="dash-dob" class="form-input" />
+                <span class="form-error" id="dash-dob-err"></span>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Subject <span class="req">*</span></label>
+                <select id="dash-subject" class="form-input form-select">
+                  <option value="">Select a subject</option>
+                  <option value="Computer Science">Computer Science</option>
+                  <option value="Mathematics">Mathematics</option>
+                  <option value="Physics">Physics</option>
+                </select>
+                <span class="form-error" id="dash-subject-err"></span>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost" onclick="clearDashForm()">Clear Form</button>
+              <button type="submit" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/></svg>
+                Add Student
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Student Records table -->
+        <div class="card">
+          <div class="table-toolbar">
+            <div class="table-title-row">
+              <h3 class="card-title">Student Records</h3>
+              <span class="record-badge" id="dash-record-count">0 records</span>
+            </div>
+            <div class="table-controls">
+              <div class="search-wrap">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="dash-search" class="table-search" placeholder="Search name or ID…" />
+              </div>
+              <select id="dash-filter" class="form-input form-select filter-select">
+                <option value="All">All Subjects</option>
+                <option value="Computer Science">Computer Science</option>
+                <option value="Mathematics">Mathematics</option>
+                <option value="Physics">Physics</option>
+              </select>
+              <button class="icon-btn" onclick="loadDashTable()" title="Refresh">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.01-5"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table" id="dash-table">
+              <thead>
+                <tr>
+                  <th class="sortable" data-col="student_id" data-table="dash">Student ID <span class="sort-arrow">↕</span></th>
+                  <th class="sortable" data-col="name" data-table="dash">Student Name <span class="sort-arrow">↕</span></th>
+                  <th class="sortable" data-col="dob" data-table="dash">Date of Birth <span class="sort-arrow">↕</span></th>
+                  <th class="sortable" data-col="subject" data-table="dash">Subject <span class="sort-arrow">↕</span></th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="dash-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="dash-empty" class="empty-state" style="display:none">
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><line x1="17" y1="11" x2="23" y2="11"/></svg>
+            </div>
+            <h4>No student records found</h4>
+            <p>No students match your current search or subject filter. Try adjusting your filters or register a new student.</p>
+            <button class="btn btn-ghost" onclick="resetDashFilters()">Reset Filters</button>
+          </div>
+
+          <div class="table-footer" id="dash-table-footer">
+            <span class="showing-label" id="dash-showing"></span>
+            <div class="pagination" id="dash-pagination"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════
+           PAGE: ADD STUDENT
+      ════════════════════════════ -->
+      <section class="page" id="page-add-student" style="display:none">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title">Student Registration</h2>
+            <p class="page-subtitle">Enroll a new student into Mathematics, Physics, or Computer Science.</p>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <!-- Left: form -->
+          <div class="col-main">
+            <div class="card">
+              <div class="card-header-row">
+                <div>
+                  <h3 class="card-title">New Student Details</h3>
+                  <p class="card-subtitle">A unique Student ID (STU-XXXX) is assigned automatically on save.</p>
+                </div>
+                <span class="required-note">* Required</span>
+              </div>
+
+              <form id="add-form" class="add-form" novalidate>
+                <div class="form-group">
+                  <label class="form-label">Student Name <span class="req">*</span></label>
+                  <input type="text" id="add-name" class="form-input" placeholder="e.g., Maya Lin" autocomplete="off" />
+                  <span class="form-error" id="add-name-err"></span>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">Date of Birth <span class="req">*</span></label>
+                    <input type="date" id="add-dob" class="form-input" />
+                    <span class="form-error" id="add-dob-err"></span>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Subject <span class="req">*</span></label>
+                    <select id="add-subject" class="form-input form-select">
+                      <option value="">Select a subject</option>
+                      <option value="Computer Science">Computer Science</option>
+                      <option value="Mathematics">Mathematics</option>
+                      <option value="Physics">Physics</option>
+                    </select>
+                    <span class="form-error" id="add-subject-err"></span>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button type="button" class="btn btn-ghost" onclick="clearAddForm()">Clear Form</button>
+                  <button type="submit" class="btn btn-primary">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/></svg>
+                    Add Student
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Right: recent + note -->
+          <div class="col-side">
+            <div class="card">
+              <div class="card-header-row">
+                <h3 class="card-title">Recent Registrations</h3>
+                <span class="badge-label">Latest 3</span>
+              </div>
+              <div id="recent-list" class="recent-list">
+                <div class="recent-empty">No students registered yet.</div>
+              </div>
+            </div>
+
+            <div class="card card-note">
+              <div class="note-header">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <span>Enrollment Note</span>
+              </div>
+              <p class="note-text">Records are saved directly to the local SQLite database and become immediately available for Excel export.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════
+           PAGE: STUDENT RECORDS
+      ════════════════════════════ -->
+      <section class="page" id="page-student-records" style="display:none">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title">Student Directory</h2>
+            <p class="page-subtitle">Search, filter by department, sort columns, or edit and delete student records.</p>
+          </div>
+          <div class="page-header-actions">
+            <button class="btn btn-primary" onclick="navigateTo('add-student')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/></svg>
+              Add Student
+            </button>
+            <button class="btn btn-excel" onclick="triggerExport()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+              Export to Excel
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <!-- Filter tabs + search -->
+          <div class="filter-toolbar">
+            <div class="filter-tabs" id="rec-tabs">
+              <button class="filter-tab active" data-subject="All">All <span class="tab-count" id="tab-all">0</span></button>
+              <button class="filter-tab" data-subject="Computer Science">Computer Science <span class="tab-count" id="tab-cs">0</span></button>
+              <button class="filter-tab" data-subject="Mathematics">Mathematics <span class="tab-count" id="tab-math">0</span></button>
+              <button class="filter-tab" data-subject="Physics">Physics <span class="tab-count" id="tab-phys">0</span></button>
+            </div>
+            <div class="filter-right">
+              <div class="search-wrap">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="rec-search" class="table-search" placeholder="Search name or ID…" />
+              </div>
+              <button class="icon-btn" onclick="loadRecordsTable()" title="Refresh">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.01-5"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table" id="rec-table">
+              <thead>
+                <tr>
+                  <th class="sortable" data-col="student_id" data-table="rec">Student ID <span class="sort-arrow">↕</span></th>
+                  <th class="sortable" data-col="name" data-table="rec">Student Name <span class="sort-arrow">↕</span></th>
+                  <th class="sortable" data-col="dob" data-table="rec">Date of Birth <span class="sort-arrow">↕</span></th>
+                  <th class="sortable" data-col="subject" data-table="rec">Subject <span class="sort-arrow">↕</span></th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="rec-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="rec-empty" class="empty-state" style="display:none">
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><line x1="17" y1="11" x2="23" y2="11"/></svg>
+            </div>
+            <h4>No student records found</h4>
+            <p>No students match your current search or subject filter. Try adjusting your filters or register a new student.</p>
+            <button class="btn btn-ghost" onclick="resetRecordFilters()">Reset Filters</button>
+          </div>
+
+          <div class="table-footer" id="rec-table-footer">
+            <span class="showing-label" id="rec-showing"></span>
+            <div class="pagination" id="rec-pagination"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════
+           PAGE: EXPORT DATA
+      ════════════════════════════ -->
+      <section class="page" id="page-export-data" style="display:none">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title">Data Export &amp; System Settings</h2>
+            <p class="page-subtitle">Generate formatted Excel workbooks via ExcelJS and manage SQLite administration preferences.</p>
+          </div>
+        </div>
+
+        <!-- Export card -->
+        <div class="card export-card">
+          <div class="export-card-header">
+            <div class="export-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+            </div>
+            <div>
+              <h3 class="card-title">Export to Excel</h3>
+              <p class="card-subtitle">Download a formatted .xlsx workbook powered by ExcelJS.</p>
+            </div>
+            <span class="export-ready-badge" id="export-ready-badge">— students ready</span>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Department Scope</label>
+              <select id="export-scope" class="form-input form-select" onchange="updateExportBadge()">
+                <option value="All">All Departments</option>
+                <option value="Computer Science">Computer Science</option>
+                <option value="Mathematics">Mathematics</option>
+                <option value="Physics">Physics</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Date Format</label>
+              <select id="export-date-fmt" class="form-input form-select">
+                <option value="MMM DD, YYYY">MMM DD, YYYY (e.g., Mar 14, 2004)</option>
+                <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="export-summary" checked class="checkbox-input" />
+              <span class="checkbox-custom"></span>
+              Include department summary sheet in workbook
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="export-freeze" checked class="checkbox-input" />
+              <span class="checkbox-custom"></span>
+              Freeze header row and auto-fit column widths
+            </label>
+          </div>
+
+          <div class="export-btn-row">
+            <button class="btn btn-excel btn-lg" onclick="doExport()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+              Export to Excel
+            </button>
+          </div>
+        </div>
+
+        <!-- Settings are on separate page -->
+      </section>
+
+      <!-- ════════════════════════════
+           PAGE: SETTINGS
+      ════════════════════════════ -->
+      <section class="page" id="page-settings" style="display:none">
+        <div class="page-header">
+          <div>
+            <h2 class="page-title">Data Export &amp; System Settings</h2>
+            <p class="page-subtitle">Generate formatted Excel workbooks via ExcelJS and manage SQLite administration preferences.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">System &amp; Database Settings</h3>
+          <p class="card-subtitle">Configure active academic term, Student ID formatting, and SQLite connection status.</p>
+
+          <div class="form-row" style="margin-top:1.5rem">
+            <div class="form-group">
+              <label class="form-label">Active Academic Term</label>
+              <select id="settings-term" class="form-input form-select">
+                <option value="Fall Semester">Fall Semester</option>
+                <option value="Spring Semester">Spring Semester</option>
+                <option value="Summer Semester">Summer Semester</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Student ID Prefix</label>
+              <input type="text" id="settings-prefix" class="form-input" value="STU-" placeholder="STU-" />
+            </div>
+          </div>
+
+          <!-- DB status -->
+          <div class="db-status-card">
+            <div class="db-status-left">
+              <div class="db-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+              </div>
+              <div>
+                <div class="db-name">SQLite Database</div>
+                <div class="db-desc">Connected to students.db via Node.js &amp; Express.js</div>
+              </div>
+            </div>
+            <span class="health-badge">Healthy</span>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+          </div>
+        </div>
+
+        <!-- ── OneDrive Integration card ── -->
+        <div class="card" id="od-integration-card">
+          <div class="card-header-row">
+            <div>
+              <h3 class="card-title">Microsoft Excel Online Integration</h3>
+              <p class="card-subtitle">Connect your Microsoft account to sync student records directly to your OneDrive workbook.</p>
+            </div>
+            <span class="od-status-pill" id="od-status-pill">
+              <span class="od-pill-dot" id="od-pill-dot"></span>
+              <span id="od-pill-label">Checking…</span>
+            </span>
+          </div>
+
+          <!-- Connection details -->
+          <div class="od-info-grid" id="od-info-grid">
+            <div class="od-info-row">
+              <span class="od-info-key">Microsoft Account</span>
+              <span class="od-info-val" id="od-info-account">—</span>
+            </div>
+            <div class="od-info-row">
+              <span class="od-info-key">OneDrive Workbook</span>
+              <span class="od-info-val" id="od-info-workbook">—</span>
+            </div>
+            <div class="od-info-row">
+              <span class="od-info-key">Connection Status</span>
+              <span class="od-info-val" id="od-info-status">—</span>
+            </div>
+            <div class="od-info-row">
+              <span class="od-info-key">Pending / Failed Syncs</span>
+              <span class="od-info-val" id="od-info-pending">—</span>
+            </div>
+          </div>
+
+          <!-- Not-configured notice -->
+          <div id="od-not-configured-notice" class="od-notice" style="display:none">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <div>
+              <strong>Azure App Registration required.</strong>
+              Fill in <code>AZURE_CLIENT_ID</code>, <code>AZURE_TENANT_ID</code>, and <code>AZURE_CLIENT_SECRET</code>
+              in the <code>.env</code> file, then restart the server. See the README for step-by-step instructions.
+            </div>
+          </div>
+
+          <!-- Action buttons -->
+          <div class="od-actions">
+            <a class="btn btn-primary" href="/api/onedrive/connect" id="od-connect-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              Connect Microsoft Account
+            </a>
+            <button class="btn btn-ghost" onclick="testOneDriveConnection()" id="od-test-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              Test Connection
+            </button>
+            <button class="btn btn-ghost" onclick="syncPendingRecords()" id="od-sync-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.01-5"/></svg>
+              Sync Pending Records
+            </button>
+            <button class="btn btn-ghost od-disconnect-btn" onclick="disconnectOneDrive()" id="od-disconnect-btn" style="display:none">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              Disconnect
+            </button>
+          </div>
+
+          <!-- Test result -->
+          <div id="od-test-result" class="od-test-result" style="display:none"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     EDIT MODAL
+══════════════════════════════════════════ -->
+<div class="modal-overlay" id="edit-modal" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Edit Student</h3>
+      <button class="modal-close" onclick="closeEditModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form id="edit-form" novalidate>
+      <input type="hidden" id="edit-id" />
+      <div class="form-group">
+        <label class="form-label">Student Name <span class="req">*</span></label>
+        <input type="text" id="edit-name" class="form-input" placeholder="Student name" />
+        <span class="form-error" id="edit-name-err"></span>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Date of Birth <span class="req">*</span></label>
+          <input type="date" id="edit-dob" class="form-input" />
+          <span class="form-error" id="edit-dob-err"></span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Subject <span class="req">*</span></label>
+          <select id="edit-subject" class="form-input form-select">
+            <option value="">Select a subject</option>
+            <option value="Computer Science">Computer Science</option>
+            <option value="Mathematics">Mathematics</option>
+            <option value="Physics">Physics</option>
+          </select>
+          <span class="form-error" id="edit-subject-err"></span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeEditModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete confirmation modal -->
+<div class="modal-overlay" id="delete-modal" style="display:none">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3>Confirm Deletion</h3>
+      <button class="modal-close" onclick="closeDeleteModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p>Are you sure you want to delete <strong id="delete-student-name"></strong>? This action cannot be undone.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeDeleteModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">Delete Student</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div class="toast-container" id="toast-container"></div>
+
+<script src="script.js"></script>
+</body>
+</html>

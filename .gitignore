@@ -1,0 +1,18 @@
+# ── Dependencies ──────────────────────────────────────────
+node_modules/
+
+# ── Database ───────────────────────────────────────────────
+database/students.db
+database/*.db
+
+# ── Environment & Secrets ──────────────────────────────────
+.env
+auth_tokens.json
+
+# ── Generated / OS ────────────────────────────────────────
+*.log
+.DS_Store
+Thumbs.db
+
+# ── Lock file (auto-generated, reviewers use npm install) ──
+package-lock.json
