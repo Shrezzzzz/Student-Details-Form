@@ -1,11 +1,11 @@
 'use strict';
 /**
- * powerAutomate.js — Microsoft Power Automate integration layer for StudentHub
+ * googleSheets.js — Google Sheets (Apps Script Web App) integration layer for StudentHub
  *
  * Acts as the sole persistence intermediary between the Express backend and the
- * existing OneDrive Excel Online workbook (table: StudentsTable).
+ * user's Google Sheet (tab/table: StudentsTable).
  *
- * Expected Excel columns in StudentsTable:
+ * Expected columns in StudentsTable:
  *   StudentID | StudentName | DateOfBirth | Subject
  */
 
@@ -14,7 +14,7 @@ const axios = require('axios');
 const TABLE_NAME = 'StudentsTable';
 const DEFAULT_TIMEOUT_MS = 15000;
 
-class PowerAutomateError extends Error {
+class GoogleSheetsError extends Error {
   /**
    * @param {string} code
    * @param {number} statusCode
@@ -22,21 +22,21 @@ class PowerAutomateError extends Error {
    */
   constructor(code, statusCode, message) {
     super(message);
-    this.name = 'PowerAutomateError';
+    this.name = 'GoogleSheetsError';
     this.code = code;
     this.statusCode = statusCode;
   }
 }
 
 function getConfig() {
-  const flowUrl = (process.env.POWER_AUTOMATE_FLOW_URL || '').trim();
-  const sharedSecret = (process.env.POWER_AUTOMATE_SHARED_SECRET || '').trim();
-  const parsedTimeout = Number.parseInt(process.env.POWER_AUTOMATE_TIMEOUT_MS || '', 10);
+  const scriptUrl = (process.env.GOOGLE_APPS_SCRIPT_URL || '').trim();
+  const sharedSecret = (process.env.GOOGLE_APPS_SCRIPT_SECRET || '').trim();
+  const parsedTimeout = Number.parseInt(process.env.GOOGLE_APPS_SCRIPT_TIMEOUT_MS || '', 10);
   const timeoutMs = Number.isFinite(parsedTimeout) && parsedTimeout > 0
     ? parsedTimeout
     : DEFAULT_TIMEOUT_MS;
 
-  return { flowUrl, sharedSecret, timeoutMs };
+  return { scriptUrl, sharedSecret, timeoutMs };
 }
 
 function isPlaceholder(value) {
@@ -45,6 +45,7 @@ function isPlaceholder(value) {
   return (
     lower.startsWith('your-') ||
     lower.includes('replace-with') ||
+    lower.includes('replace_with') ||
     lower === 'changeme'
   );
 }
@@ -59,163 +60,42 @@ function isValidHttpUrl(value) {
 }
 
 function isConfigured() {
-  const { flowUrl, sharedSecret } = getConfig();
+  const { scriptUrl, sharedSecret } = getConfig();
   return (
-    !isPlaceholder(flowUrl) &&
+    !isPlaceholder(scriptUrl) &&
     !isPlaceholder(sharedSecret) &&
-    isValidHttpUrl(flowUrl)
+    isValidHttpUrl(scriptUrl)
   );
 }
 
 function assertConfigured() {
-  const { flowUrl, sharedSecret } = getConfig();
-  if (!flowUrl || isPlaceholder(flowUrl)) {
-    throw new PowerAutomateError(
+  const { scriptUrl, sharedSecret } = getConfig();
+  if (!scriptUrl || isPlaceholder(scriptUrl)) {
+    throw new GoogleSheetsError(
       'NOT_CONFIGURED',
       503,
-      'POWER_AUTOMATE_FLOW_URL is not configured in backend environment variables.'
+      'GOOGLE_APPS_SCRIPT_URL is not configured in backend environment variables.'
     );
   }
-  if (!isValidHttpUrl(flowUrl)) {
-    throw new PowerAutomateError(
+  if (!isValidHttpUrl(scriptUrl)) {
+    throw new GoogleSheetsError(
       'INVALID_CONFIG',
       503,
-      'POWER_AUTOMATE_FLOW_URL must be a valid HTTP/HTTPS URL.'
+      'GOOGLE_APPS_SCRIPT_URL must be a valid HTTP/HTTPS URL.'
     );
   }
   if (!sharedSecret || isPlaceholder(sharedSecret)) {
-    throw new PowerAutomateError(
+    throw new GoogleSheetsError(
       'NOT_CONFIGURED',
       503,
-      'POWER_AUTOMATE_SHARED_SECRET is not configured in backend environment variables.'
+      'GOOGLE_APPS_SCRIPT_SECRET is not configured in backend environment variables.'
     );
   }
-  return { flowUrl, sharedSecret };
+  return { scriptUrl, sharedSecret };
 }
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-/**
- * Send a request to the configured Power Automate HTTP trigger.
- * Never includes the flow URL or shared secret in thrown error messages.
- */
-async function invokeFlow(payload, { retryable = false } = {}) {
-  const { flowUrl, sharedSecret } = assertConfigured();
-  const { timeoutMs } = getConfig();
-  const maxAttempts = retryable ? 3 : 1;
-
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      const response = await axios.post(flowUrl, payload, {
-        timeout: timeoutMs,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'x-shared-secret': sharedSecret,
-        },
-        validateStatus: () => true,
-      });
-
-      const status = response.status;
-      const data = response.data;
-
-      if (status === 401 || status === 403) {
-        throw new PowerAutomateError(
-          'UPSTREAM_AUTH_ERROR',
-          502,
-          'Power Automate rejected the request. Check POWER_AUTOMATE_SHARED_SECRET and flow trigger signature.'
-        );
-      }
-
-      if (status === 404) {
-        if (payload.action !== 'list') {
-          throw new PowerAutomateError('NOT_FOUND', 404, 'Student record not found in Excel.');
-        }
-        throw new PowerAutomateError(
-          'POWER_AUTOMATE_NOT_FOUND',
-          502,
-          'Power Automate endpoint returned 404. Verify the flow is turned on and POWER_AUTOMATE_FLOW_URL is current.'
-        );
-      }
-
-      if (status === 429 || status === 502 || status === 503 || status === 504) {
-        if (retryable && attempt < maxAttempts) {
-          const retryAfterSec = Number.parseInt(response.headers?.['retry-after'] || '1', 10);
-          const waitMs = Math.min(Math.max(retryAfterSec, 1), 5) * 1000;
-          await sleep(waitMs);
-          continue;
-        }
-        if (status === 429) {
-          throw new PowerAutomateError(
-            'RATE_LIMITED',
-            429,
-            'Power Automate is currently throttling requests. Please try again shortly.'
-          );
-        }
-        throw new PowerAutomateError(
-          'UPSTREAM_UNAVAILABLE',
-          502,
-          `Power Automate returned HTTP ${status}. Please try again.`
-        );
-      }
-
-      if (status >= 400) {
-        const upstreamMsg = extractUpstreamMessage(data);
-        throw new PowerAutomateError(
-          'UPSTREAM_ERROR',
-          502,
-          upstreamMsg || `Power Automate returned HTTP ${status}.`
-        );
-      }
-
-      if (typeof data === 'string' && data.trim().startsWith('<')) {
-        throw new PowerAutomateError(
-          'INVALID_UPSTREAM_RESPONSE',
-          502,
-          'Power Automate returned an unexpected HTML response instead of JSON.'
-        );
-      }
-
-      if (data && typeof data === 'object' && data.success === false) {
-        const msg = extractUpstreamMessage(data) || 'Power Automate flow reported failure.';
-        if (/not found/i.test(msg)) {
-          throw new PowerAutomateError('NOT_FOUND', 404, msg);
-        }
-        throw new PowerAutomateError('UPSTREAM_ERROR', 502, msg);
-      }
-
-      return data;
-    } catch (err) {
-      if (err instanceof PowerAutomateError) {
-        throw err;
-      }
-
-      if (err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT') {
-        if (retryable && attempt < maxAttempts) {
-          await sleep(500 * attempt);
-          continue;
-        }
-        throw new PowerAutomateError(
-          'POWER_AUTOMATE_TIMEOUT',
-          504,
-          'Power Automate request timed out while communicating with Excel Online.'
-        );
-      }
-
-      if (retryable && attempt < maxAttempts) {
-        await sleep(500 * attempt);
-        continue;
-      }
-
-      throw new PowerAutomateError(
-        'POWER_AUTOMATE_UNREACHABLE',
-        502,
-        'Unable to reach the Power Automate endpoint.'
-      );
-    }
-  }
 }
 
 function extractUpstreamMessage(data) {
@@ -227,13 +107,157 @@ function extractUpstreamMessage(data) {
 }
 
 /**
- * Normalize Excel dates (YYYY-MM-DD, ISO timestamps, DD/MM/YYYY, or Excel serial numbers)
+ * Send a request to the Google Apps Script Web App endpoint.
+ * Sends the shared secret in the HTTPS POST JSON body (since Apps Script doPost
+ * does not expose custom HTTP headers) and never leaks URL or secret in errors.
+ */
+async function invokeAppsScript(payload, { retryable = false } = {}) {
+  const { scriptUrl, sharedSecret } = assertConfigured();
+  const { timeoutMs } = getConfig();
+  const maxAttempts = retryable ? 3 : 1;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const response = await axios.post(
+        scriptUrl,
+        { ...payload, secret: sharedSecret },
+        {
+          timeout: timeoutMs,
+          maxRedirects: 5,
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          validateStatus: () => true,
+        }
+      );
+
+      const status = response.status;
+      let data = response.data;
+
+      if (typeof data === 'string') {
+        const trimmed = data.trim();
+        if (trimmed.startsWith('<')) {
+          throw new GoogleSheetsError(
+            'APPS_SCRIPT_ACCESS_ERROR',
+            502,
+            'Google Apps Script returned an HTML page instead of JSON. Ensure the Web App is deployed with access set to "Anyone".'
+          );
+        }
+        try {
+          data = JSON.parse(trimmed);
+        } catch {
+          throw new GoogleSheetsError(
+            'INVALID_UPSTREAM_RESPONSE',
+            502,
+            'Google Apps Script returned an unreadable non-JSON response.'
+          );
+        }
+      }
+
+      if (status === 401 || status === 403) {
+        throw new GoogleSheetsError(
+          'UPSTREAM_AUTH_ERROR',
+          502,
+          'Google Apps Script rejected the request. Check GOOGLE_APPS_SCRIPT_SECRET and deployment permissions.'
+        );
+      }
+
+      if (status === 404) {
+        throw new GoogleSheetsError(
+          'APPS_SCRIPT_NOT_FOUND',
+          502,
+          'Google Apps Script endpoint returned 404. Verify GOOGLE_APPS_SCRIPT_URL.'
+        );
+      }
+
+      if (status === 429 || status === 502 || status === 503 || status === 504) {
+        if (retryable && attempt < maxAttempts) {
+          const retryAfterSec = Number.parseInt(response.headers?.['retry-after'] || '1', 10);
+          const waitMs = Math.min(Math.max(retryAfterSec, 1), 5) * 1000;
+          await sleep(waitMs);
+          continue;
+        }
+        if (status === 429) {
+          throw new GoogleSheetsError(
+            'RATE_LIMITED',
+            429,
+            'Google Apps Script is temporarily rate-limiting requests. Please try again shortly.'
+          );
+        }
+        throw new GoogleSheetsError(
+          'UPSTREAM_UNAVAILABLE',
+          502,
+          `Google Apps Script returned HTTP ${status}. Please try again.`
+        );
+      }
+
+      if (status >= 400) {
+        const upstreamMsg = extractUpstreamMessage(data);
+        throw new GoogleSheetsError(
+          'UPSTREAM_ERROR',
+          502,
+          upstreamMsg || `Google Apps Script returned HTTP ${status}.`
+        );
+      }
+
+      if (data && typeof data === 'object' && data.success === false) {
+        const msg = extractUpstreamMessage(data) || 'Google Apps Script reported failure.';
+        if (/unauthorized/i.test(msg)) {
+          throw new GoogleSheetsError(
+            'UPSTREAM_AUTH_ERROR',
+            502,
+            'Google Apps Script rejected the shared secret. Check GOOGLE_APPS_SCRIPT_SECRET.'
+          );
+        }
+        if (/already exists/i.test(msg)) {
+          throw new GoogleSheetsError('DUPLICATE_STUDENT_ID', 409, msg);
+        }
+        if (/not found/i.test(msg)) {
+          throw new GoogleSheetsError('NOT_FOUND', 404, msg);
+        }
+        throw new GoogleSheetsError('UPSTREAM_ERROR', 502, msg);
+      }
+
+      return data;
+    } catch (err) {
+      if (err instanceof GoogleSheetsError) {
+        throw err;
+      }
+
+      if (err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT') {
+        if (retryable && attempt < maxAttempts) {
+          await sleep(500 * attempt);
+          continue;
+        }
+        throw new GoogleSheetsError(
+          'GOOGLE_SHEETS_TIMEOUT',
+          504,
+          'Request timed out while communicating with Google Sheets.'
+        );
+      }
+
+      if (retryable && attempt < maxAttempts) {
+        await sleep(500 * attempt);
+        continue;
+      }
+
+      throw new GoogleSheetsError(
+        'GOOGLE_SHEETS_UNREACHABLE',
+        502,
+        'Unable to reach the Google Apps Script endpoint.'
+      );
+    }
+  }
+}
+
+/**
+ * Normalize dates (YYYY-MM-DD, ISO timestamps, DD/MM/YYYY, or spreadsheet serial numbers)
  * into ISO YYYY-MM-DD strings.
  */
-function normalizeDateFromExcel(val) {
+function normalizeDate(val) {
   if (val === null || val === undefined || val === '') return '';
 
-  // Excel serial date number (days since 1899-12-30)
   if (typeof val === 'number' || /^\d{4,6}(\.\d+)?$/.test(String(val).trim())) {
     const serial = Number(val);
     if (Number.isFinite(serial) && serial > 1 && serial < 2958466) {
@@ -255,7 +279,7 @@ function normalizeDateFromExcel(val) {
   return str;
 }
 
-function mapExcelRowToStudent(row) {
+function mapRowToStudent(row) {
   if (!row || typeof row !== 'object') return null;
   const studentId = String(
     row.StudentID ?? row['Student ID'] ?? row.student_id ?? ''
@@ -263,7 +287,7 @@ function mapExcelRowToStudent(row) {
   const name = String(
     row.StudentName ?? row['Student Name'] ?? row.name ?? ''
   ).trim();
-  const dob = normalizeDateFromExcel(
+  const dob = normalizeDate(
     row.DateOfBirth ?? row['Date of Birth'] ?? row.dob ?? ''
   );
   const subject = String(row.Subject ?? row.subject ?? '').trim();
@@ -282,15 +306,13 @@ function extractRowsArray(data) {
   if (Array.isArray(data)) return data;
   if (data && typeof data === 'object') {
     if (Array.isArray(data.students)) return data.students;
-    if (Array.isArray(data.value)) return data.value;
-    if (Array.isArray(data.data)) return data.data;
     if (Array.isArray(data.rows)) return data.rows;
-    if (data.body && Array.isArray(data.body.value)) return data.body.value;
+    if (Array.isArray(data.data)) return data.data;
   }
-  throw new PowerAutomateError(
+  throw new GoogleSheetsError(
     'INVALID_UPSTREAM_RESPONSE',
     502,
-    'Power Automate list response must be an array or an object containing students/value.'
+    'Google Apps Script list response must be an array or an object containing students.'
   );
 }
 
@@ -301,9 +323,9 @@ async function listStudents() {
   if (_inFlightList) return _inFlightList;
 
   _inFlightList = (async () => {
-    const data = await invokeFlow({ action: 'list' }, { retryable: true });
+    const data = await invokeAppsScript({ action: 'list' }, { retryable: true });
     const rawRows = extractRowsArray(data);
-    return rawRows.map(mapExcelRowToStudent).filter(Boolean);
+    return rawRows.map(mapRowToStudent).filter(Boolean);
   })();
 
   try {
@@ -343,34 +365,36 @@ async function generateStudentId(prefix = 'STU-') {
 }
 
 async function addStudent({ student_id, name, dob, subject }) {
-  const payload = {
-    action: 'add',
-    StudentID: student_id,
-    StudentName: name,
-    DateOfBirth: dob,
-    Subject: subject,
-  };
-
-  await invokeFlow(payload, { retryable: false });
+  await invokeAppsScript(
+    {
+      action: 'add',
+      StudentID: student_id,
+      StudentName: name,
+      DateOfBirth: dob,
+      Subject: subject,
+    },
+    { retryable: false }
+  );
   return { student_id, name, dob, subject };
 }
 
 async function updateStudent({ student_id, name, dob, subject }) {
-  const payload = {
-    action: 'update',
-    StudentID: student_id,
-    StudentName: name,
-    DateOfBirth: dob,
-    Subject: subject,
-  };
-
-  await invokeFlow(payload, { retryable: false });
+  await invokeAppsScript(
+    {
+      action: 'update',
+      StudentID: student_id,
+      StudentName: name,
+      DateOfBirth: dob,
+      Subject: subject,
+    },
+    { retryable: false }
+  );
   return { student_id, name, dob, subject };
 }
 
 async function deleteStudent(studentId) {
   const normalizedId = String(studentId || '').trim();
-  await invokeFlow(
+  await invokeAppsScript(
     {
       action: 'delete',
       StudentID: normalizedId,
@@ -387,7 +411,7 @@ async function getStatus() {
       connected: false,
       status: 'not_configured',
       tableName: TABLE_NAME,
-      message: 'Set POWER_AUTOMATE_FLOW_URL and POWER_AUTOMATE_SHARED_SECRET in .env.',
+      message: 'Set GOOGLE_APPS_SCRIPT_URL and GOOGLE_APPS_SCRIPT_SECRET in .env.',
     };
   }
 
@@ -399,7 +423,7 @@ async function getStatus() {
       status: 'connected',
       tableName: TABLE_NAME,
       rowCount: rows.length,
-      message: 'Connected to Excel Online via Power Automate',
+      message: 'Connected to Google Sheets via Apps Script',
     };
   } catch (err) {
     return {
@@ -415,7 +439,7 @@ async function getStatus() {
 
 module.exports = {
   TABLE_NAME,
-  PowerAutomateError,
+  GoogleSheetsError,
   isConfigured,
   listStudents,
   getStudentById,
@@ -424,5 +448,5 @@ module.exports = {
   updateStudent,
   deleteStudent,
   getStatus,
-  normalizeDateFromExcel,
+  normalizeDate,
 };

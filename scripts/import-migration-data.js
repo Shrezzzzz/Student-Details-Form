@@ -1,20 +1,20 @@
 'use strict';
 /**
  * One-time helper script to import preserved student records from migration-data.json
- * into the OneDrive Excel Online workbook (StudentsTable) via Power Automate.
+ * into Google Sheets (StudentsTable) via Google Apps Script.
  *
- * Skips any StudentID that already exists in StudentsTable so existing Excel rows
+ * Skips any StudentID that already exists in StudentsTable so existing rows
  * are never overwritten or duplicated.
  */
 
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
-const powerAutomate = require('../powerAutomate');
+const googleSheets = require('../googleSheets');
 
 async function main() {
-  if (!powerAutomate.isConfigured()) {
-    console.error('Error: Set POWER_AUTOMATE_FLOW_URL and POWER_AUTOMATE_SHARED_SECRET in .env first.');
+  if (!googleSheets.isConfigured()) {
+    console.error('Error: Set GOOGLE_APPS_SCRIPT_URL and GOOGLE_APPS_SCRIPT_SECRET in .env first.');
     process.exit(1);
   }
 
@@ -31,7 +31,7 @@ async function main() {
     return;
   }
 
-  const existing = await powerAutomate.listStudents();
+  const existing = await googleSheets.listStudents();
   const existingIds = new Set(existing.map((s) => s.student_id));
 
   let added = 0;
@@ -44,7 +44,7 @@ async function main() {
       continue;
     }
 
-    await powerAutomate.addStudent({
+    await googleSheets.addStudent({
       student_id: r.student_id,
       name: r.name,
       dob: r.dob,

@@ -57,11 +57,11 @@
 
     <!-- Sidebar footer -->
     <div class="sidebar-footer">
-      <!-- Excel Online via Power Automate status -->
+      <!-- Google Sheets via Apps Script status -->
       <div class="db-status od-status-bar" id="od-sidebar-bar">
         <span class="status-dot od-dot" id="od-sidebar-dot" style="background:#D8C5B5"></span>
         <div class="status-text">
-          <span class="status-label" id="od-sidebar-label">Power Automate</span>
+          <span class="status-label" id="od-sidebar-label">Google Sheets</span>
           <span class="status-semester" id="od-sidebar-sub">Checking…</span>
         </div>
       </div>
@@ -326,7 +326,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                 <span>Enrollment Note</span>
               </div>
-              <p class="note-text">Records are saved directly to your OneDrive Excel Online workbook (<code>StudentsTable</code>) via Microsoft Power Automate and are immediately available for Excel export.</p>
+              <p class="note-text">Records are saved directly to your Google Sheet (<code>StudentsTable</code>) via Google Apps Script and are immediately available for Excel export.</p>
             </div>
           </div>
         </div>
@@ -411,7 +411,7 @@
         <div class="page-header">
           <div>
             <h2 class="page-title">Export Student Data</h2>
-            <p class="page-subtitle">Generate formatted local Excel workbooks via ExcelJS from live Excel Online records.</p>
+            <p class="page-subtitle">Generate formatted local Excel workbooks via ExcelJS from live Google Sheets records.</p>
           </div>
         </div>
 
@@ -479,7 +479,7 @@
         <div class="page-header">
           <div>
             <h2 class="page-title">System Settings</h2>
-            <p class="page-subtitle">Manage academic administration preferences and Power Automate Excel Online integration.</p>
+            <p class="page-subtitle">Manage academic administration preferences and Google Sheets Apps Script integration.</p>
           </div>
         </div>
 
@@ -507,12 +507,12 @@
           </div>
         </div>
 
-        <!-- ── Power Automate / Excel Online Integration card ── -->
+        <!-- ── Google Sheets Integration card ── -->
         <div class="card" id="od-integration-card">
           <div class="card-header-row">
             <div>
-              <h3 class="card-title">Microsoft Excel Online via Power Automate</h3>
-              <p class="card-subtitle">Sync student records directly with your existing OneDrive Excel workbook (<code>StudentsTable</code>) through Microsoft Power Automate.</p>
+              <h3 class="card-title">Google Sheets via Apps Script</h3>
+              <p class="card-subtitle">Sync student records directly with your Google Sheet (<code>StudentsTable</code>) through a deployed Google Apps Script Web App.</p>
             </div>
             <span class="od-status-pill" id="od-status-pill">
               <span class="od-pill-dot" id="od-pill-dot"></span>
@@ -524,10 +524,10 @@
           <div class="od-info-grid" id="od-info-grid">
             <div class="od-info-row">
               <span class="od-info-key">Integration Layer</span>
-              <span class="od-info-val">Microsoft Power Automate (HTTP Trigger)</span>
+              <span class="od-info-val">Google Apps Script Web App (HTTPS POST)</span>
             </div>
             <div class="od-info-row">
-              <span class="od-info-key">Excel Table</span>
+              <span class="od-info-key">Sheet Tab</span>
               <span class="od-info-val" id="pa-info-table">StudentsTable</span>
             </div>
             <div class="od-info-row">
@@ -544,19 +544,20 @@
           <div id="od-not-configured-notice" class="od-notice" style="display:none">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             <div>
-              <strong>Power Automate configuration required.</strong>
-              Set <code>POWER_AUTOMATE_FLOW_URL</code> and <code>POWER_AUTOMATE_SHARED_SECRET</code>
-              in the backend <code>.env</code> file, then restart the server. See <code>README.md</code> for setup instructions.
+              <strong>Google Apps Script configuration required.</strong>
+              Deploy <code>google-apps-script/Code.gs</code> as a Web App, then set
+              <code>GOOGLE_APPS_SCRIPT_URL</code> and <code>GOOGLE_APPS_SCRIPT_SECRET</code>
+              in the backend <code>.env</code> file and restart the server. See <code>README.md</code> for setup instructions.
             </div>
           </div>
 
           <!-- Action buttons -->
           <div class="od-actions">
-            <button class="btn btn-primary" onclick="testPowerAutomateConnection()" id="od-test-btn">
+            <button class="btn btn-primary" onclick="testGoogleSheetsConnection()" id="od-test-btn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
               Test Connection
             </button>
-            <button class="btn btn-ghost" onclick="loadPowerAutomateStatus()" id="pa-refresh-btn">
+            <button class="btn btn-ghost" onclick="loadGoogleSheetsStatus()" id="pa-refresh-btn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.01-5"/></svg>
               Refresh Status
             </button>

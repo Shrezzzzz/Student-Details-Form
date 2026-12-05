@@ -558,7 +558,7 @@ async function initSettings() {
     if (prefixEl && settings.id_prefix)    prefixEl.value = settings.id_prefix;
   } catch { /* non-fatal */ }
 
-  await loadPowerAutomateStatus();
+  await loadGoogleSheetsStatus();
 }
 
 async function saveSettings() {
@@ -664,7 +664,7 @@ async function refreshAllData() {
     loadDashTable(),
     loadRecordsTable(),
     loadRecentRegistrations(),
-    pollPowerAutomateStatus(),
+    pollGoogleSheetsStatus(),
   ]);
 }
 
@@ -869,36 +869,36 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (semEl) semEl.textContent = settings.academic_term || '';
   } catch { /* non-fatal */ }
 
-  /* ── Init first page & sidebar Power Automate status ── */
+  /* ── Init first page & sidebar Google Sheets status ── */
   navigateTo('dashboard');
-  pollPowerAutomateStatus();
-  setInterval(pollPowerAutomateStatus, 30_000);
+  pollGoogleSheetsStatus();
+  setInterval(pollGoogleSheetsStatus, 30_000);
 });
 
 /* ═══════════════════════════════════════════════════════════
-   POWER AUTOMATE INTEGRATION — Client-Side
+   GOOGLE SHEETS INTEGRATION — Client-Side
 ════════════════════════════════════════════════════════════ */
 
-const PA_COLOURS = {
+const GS_COLOURS = {
   connected:      '#718A73',   // success green
   error:          '#B65F55',   // error red
   not_configured: '#D8C5B5',   // muted
 };
 
-const PA_LABELS = {
-  connected:      'Excel Connected',
-  error:          'Flow Error',
-  not_configured: 'Power Automate',
+const GS_LABELS = {
+  connected:      'Sheets Connected',
+  error:          'Sync Error',
+  not_configured: 'Google Sheets',
 };
 
-function updateSidebarPowerAutomateStatus(statusData) {
+function updateSidebarGoogleSheetsStatus(statusData) {
   const dot   = document.getElementById('od-sidebar-dot');
   const label = document.getElementById('od-sidebar-label');
   const sub   = document.getElementById('od-sidebar-sub');
 
   const key = statusData?.status || 'not_configured';
-  if (dot)   dot.style.background = PA_COLOURS[key] || PA_COLOURS.not_configured;
-  if (label) label.textContent    = PA_LABELS[key]  || 'Power Automate';
+  if (dot)   dot.style.background = GS_COLOURS[key] || GS_COLOURS.not_configured;
+  if (label) label.textContent    = GS_LABELS[key]  || 'Google Sheets';
 
   if (statusData?.connected) {
     if (sub) sub.textContent = `${statusData.tableName || 'StudentsTable'} (${statusData.rowCount ?? 0})`;
@@ -909,7 +909,7 @@ function updateSidebarPowerAutomateStatus(statusData) {
   }
 }
 
-async function loadPowerAutomateStatus() {
+async function loadGoogleSheetsStatus() {
   const pill   = document.getElementById('od-status-pill');
   const tbl    = document.getElementById('pa-info-table');
   const cfg    = document.getElementById('pa-info-config');
@@ -919,8 +919,8 @@ async function loadPowerAutomateStatus() {
   if (!pill) return;
 
   try {
-    const data = await apiFetch('/api/power-automate/status');
-    updateSidebarPowerAutomateStatus(data);
+    const data = await apiFetch('/api/google-sheets/status');
+    updateSidebarGoogleSheetsStatus(data);
 
     if (tbl) tbl.textContent = data.tableName || 'StudentsTable';
 
@@ -952,41 +952,41 @@ async function loadPowerAutomateStatus() {
   }
 }
 
-async function testPowerAutomateConnection() {
+async function testGoogleSheetsConnection() {
   const resultBox = document.getElementById('od-test-result');
   const btn = document.getElementById('od-test-btn');
   if (btn) btn.disabled = true;
   if (resultBox) {
     resultBox.style.display = '';
     resultBox.className     = 'od-test-result';
-    resultBox.textContent   = 'Testing Power Automate connection…';
+    resultBox.textContent   = 'Testing Google Sheets connection…';
   }
 
   try {
-    const result = await apiFetch('/api/power-automate/test-connection', { method: 'POST' });
+    const result = await apiFetch('/api/google-sheets/test-connection', { method: 'POST' });
     if (resultBox) {
       resultBox.className   = `od-test-result ${result.success ? 'success' : 'error'}`;
       resultBox.textContent = result.success
         ? `✅ ${result.message}`
         : `❌ ${result.message}`;
     }
-    toast(result.success ? 'Power Automate connection passed!' : result.message, result.success ? 'success' : 'error');
-    await loadPowerAutomateStatus();
+    toast(result.success ? 'Google Sheets connection passed!' : result.message, result.success ? 'success' : 'error');
+    await loadGoogleSheetsStatus();
   } catch (err) {
     if (resultBox) {
       resultBox.className   = 'od-test-result error';
       resultBox.textContent = `❌ ${err.message}`;
     }
     toast(err.message, 'error');
-    await loadPowerAutomateStatus();
+    await loadGoogleSheetsStatus();
   } finally {
     if (btn) btn.disabled = false;
   }
 }
 
-async function pollPowerAutomateStatus() {
+async function pollGoogleSheetsStatus() {
   try {
-    const data = await apiFetch('/api/power-automate/status');
-    updateSidebarPowerAutomateStatus(data);
+    const data = await apiFetch('/api/google-sheets/status');
+    updateSidebarGoogleSheetsStatus(data);
   } catch { /* non-fatal */ }
 }

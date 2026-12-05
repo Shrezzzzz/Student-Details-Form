@@ -12,7 +12,7 @@
 [![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 [![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
 [![Express](https://img.shields.io/badge/Express.js-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com)
-[![Power Automate](https://img.shields.io/badge/Power%20Automate-0066FF?style=for-the-badge&logo=microsoftpowerautomate&logoColor=white)](https://make.powerautomate.com)
+[![Google Sheets](https://img.shields.io/badge/Google%20Sheets-34A853?style=for-the-badge&logo=googlesheets&logoColor=white)](https://sheets.google.com)
 
 <br/>
 
@@ -21,7 +21,7 @@
 
 <br/>
 
-> A full-stack academic administration dashboard built with Node.js, Express, Microsoft Power Automate, Microsoft Excel Online, and Vanilla JavaScript — wrapped in a refined light nude design system.
+> A full-stack academic administration dashboard built with Node.js, Express, Google Sheets (via Google Apps Script), and Vanilla JavaScript — wrapped in a refined light nude design system.
 
 </div>
 
@@ -31,9 +31,9 @@
 
 - [Project Overview & Features](#-project-overview--features)
 - [Technology Stack](#-technology-stack)
-- [Power Automate & Excel Integration Architecture](#-power-automate--excel-integration-architecture)
-- [Excel Storage Explanation](#-excel-storage-explanation)
-- [Power Automate Setup Guide](#-power-automate-setup-guide)
+- [Google Sheets & Apps Script Architecture](#-google-sheets--apps-script-architecture)
+- [Google Sheets Storage Explanation](#-google-sheets-storage-explanation)
+- [Google Apps Script Setup Guide](#-google-apps-script-setup-guide)
 - [Installation & Environment Setup](#-installation--environment-setup)
 - [Localhost Execution Instructions](#-localhost-execution-instructions)
 - [Example Student Registration Workflow](#-example-student-registration-workflow)
@@ -46,15 +46,15 @@
 
 ## 🌟 Project Overview & Features
 
-**StudentHub** is a full-stack academic student management dashboard. It connects a Node.js + Express backend to an existing **OneDrive Microsoft Excel Online workbook** (`StudentsTable`) through **Microsoft Power Automate** — making Excel Online the sole permanent storage system with no local database fallback, no `localStorage` persistence, and no Azure App Registration required.
+**StudentHub** is a full-stack academic student management dashboard. It connects a Node.js + Express backend to a **Google Sheet** (`StudentsTable`) through a free **Google Apps Script Web App** — working seamlessly with any personal Gmail account (`@gmail.com`) without Azure App Registration, Microsoft 365 Work/School licensing, SQLite, or `localStorage`.
 
 ### Key Features
 
-- **Dashboard**: Live department and total student statistics computed directly from Excel records, quick registration form, searchable & sortable records table, subject filter, and pagination (6 rows per page).
-- **Add Student**: Dedicated registration form with client + backend input validation, automatic sequential `StudentID` generation (`STU-1001`, `STU-1002`, …), and a Recent Registrations panel showing the latest 3 records from Excel.
+- **Dashboard**: Live department and total student statistics computed directly from Google Sheets records, quick registration form, searchable & sortable records table, subject filter, and pagination (6 rows per page).
+- **Add Student**: Dedicated registration form with client + backend input validation, automatic sequential `StudentID` generation (`STU-1001`, `STU-1002`, …), and a Recent Registrations panel showing the latest 3 records from Google Sheets.
 - **Student Records**: Full directory with department filter tabs (`All`, `Computer Science`, `Mathematics`, `Physics`), real-time search by `StudentName` or `StudentID`, column sorting, inline edit modal, delete confirmation modal, and pagination (8 rows per page).
 - **Export Data**: Formatted `.xlsx` report downloads powered by **ExcelJS**, supporting department scope filtering, date format selection (`MMM DD, YYYY`, `DD/MM/YYYY`, `YYYY-MM-DD`), optional Department Summary worksheet, frozen headers, and alternating nude row styling.
-- **Settings**: Academic term and `StudentID` prefix preferences plus a **Microsoft Excel Online via Power Automate** status and connection-test panel (without exposing the flow URL or shared secret to the browser).
+- **Settings**: Academic term and `StudentID` prefix preferences plus a **Google Sheets via Apps Script** status and connection-test panel (without exposing the Web App URL or secret to the browser).
 
 ---
 
@@ -64,113 +64,64 @@
 |---|---|---|
 | **Frontend** | HTML5, CSS3 (Custom Properties), Vanilla JavaScript | Five-page SPA (`public/`) with light nude theme (`#F7F3EF`, `#FFFEFC`, `#A88F7A`) |
 | **Backend** | Node.js, Express.js 4 | REST API, strict input validation, error/timeout handling, static serving |
-| **Integration** | Microsoft Power Automate (`axios`) | Authenticated HTTP intermediary between Express and Excel Online |
-| **Permanent Storage** | Microsoft Excel Online (`StudentsTable`) | Authoritative OneDrive workbook storage |
+| **Integration** | Google Apps Script Web App (`axios`) | Free HTTPS intermediary between Express and Google Sheets (personal Gmail compatible) |
+| **Permanent Storage** | Google Sheets (`StudentsTable`) | Authoritative cloud spreadsheet storage |
 | **Report Export** | ExcelJS | Formatted `.xlsx` workbook generation |
 | **Configuration** | `dotenv` | Backend-only environment variable management |
 
 ---
 
-## 🏗 Power Automate & Excel Integration Architecture
+## 🏗 Google Sheets & Apps Script Architecture
 
 ```mermaid
 flowchart LR
     Browser["Browser SPA (public/)"] -->|REST JSON /api/*| Express["Express Backend (server.js)"]
-    Express -->|POST + x-shared-secret| PA["Power Automate Flow"]
-    PA -->|Excel Online Connector| Excel[("Existing OneDrive Workbook: StudentsTable")]
+    Express -->|HTTPS POST + secret| GAS["Google Apps Script Web App (Code.gs)"]
+    GAS -->|SpreadsheetApp + LockService| Sheets[("Google Sheet: StudentsTable")]
 ```
 
-1. **Browser → Express**: The frontend communicates exclusively with Express `/api/*` endpoints. Neither `POWER_AUTOMATE_FLOW_URL` nor `POWER_AUTOMATE_SHARED_SECRET` is ever sent to or embedded in frontend JavaScript or HTML.
-2. **Express → Power Automate**: `powerAutomate.js` sends `POST` requests with JSON payloads (`action`: `list`, `add`, `update`, `delete`) and authenticates using the `x-shared-secret` HTTP header, with a configurable request timeout (`15000ms` default) and sanitized error responses.
-3. **Power Automate → Excel Online**: The Cloud Flow verifies `x-shared-secret`, switches on `action`, and executes the corresponding Excel Online table action against `StudentsTable` in your existing OneDrive workbook.
-4. **Live Statistics**: `/api/stats`, `/api/recent`, `/api/students`, and `/api/export` read live records directly from Excel via Power Automate so counts, search, and filters always reflect the actual workbook state.
+1. **Browser → Express**: The frontend communicates exclusively with Express `/api/*` endpoints. Neither `GOOGLE_APPS_SCRIPT_URL` nor `GOOGLE_APPS_SCRIPT_SECRET` is ever sent to or embedded in frontend JavaScript or HTML.
+2. **Express → Apps Script**: `googleSheets.js` sends HTTPS `POST` requests with JSON payloads (`action`: `list`, `add`, `update`, `delete`, and `secret` in the JSON body), enforcing a `15000ms` timeout and sanitized error handling.
+3. **Apps Script → Google Sheets**: `google-apps-script/Code.gs` validates `payload.secret`, acquires a `LockService` write lock for concurrency safety, and reads/writes rows in the `StudentsTable` tab.
+4. **Live Statistics**: `/api/stats`, `/api/recent`, `/api/students`, and `/api/export` read live rows directly from Google Sheets so counts, search, and filters always match your sheet.
 
 ---
 
-## 📊 Excel Storage Explanation
+## 📊 Google Sheets Storage Explanation
 
-StudentHub writes directly to your **existing OneDrive Excel Online workbook** (it never creates a new workbook):
+StudentHub stores all records in a sheet tab named **`StudentsTable`** with these four columns:
 
-- **Workbook Link:** [Existing OneDrive Excel Workbook](https://1drv.ms/x/c/4bd297cfb80acd78/IQBGK_ijibSXQbYyatCTJ6h5AUfTYecO4Og4R8vvTxRMy3k?e=GV070T)
-- **Table Name:** `StudentsTable`
-- **Columns:**
-  - `StudentID` — Unique identifier (e.g., `STU-1001`)
-  - `StudentName` — Full student name
-  - `DateOfBirth` — Stored as `YYYY-MM-DD` (backend also normalizes Excel serial numbers, ISO timestamps, and `DD/MM/YYYY` when reading)
-  - `Subject` — `Computer Science`, `Mathematics`, or `Physics`
+- `StudentID` — Unique identifier (e.g., `STU-1001`)
+- `StudentName` — Full student name
+- `DateOfBirth` — Stored as `YYYY-MM-DD` (backend normalizes ISO timestamps, `DD/MM/YYYY`, and spreadsheet serial dates)
+- `Subject` — `Computer Science`, `Mathematics`, or `Physics`
 
-> **Connector note:** Because this workbook is hosted on personal OneDrive (`1drv.ms`), use the **Excel Online (OneDrive)** connector in Power Automate if you sign in with a personal Microsoft account (`outlook.com` / `hotmail.com` / `live.com`), or **Excel Online (Business)** if the workbook is stored in OneDrive for Business / SharePoint under a Microsoft 365 work or school account.
+> If the `StudentsTable` tab does not exist yet in your Google Sheet, `google-apps-script/Code.gs` automatically creates it with the bold header row on the first request.
 
 ---
 
-## ⚡ Power Automate Setup Guide
+## ⚡ Google Apps Script Setup Guide (Free with Gmail)
 
-Create one Cloud Flow in [make.powerautomate.com](https://make.powerautomate.com) to handle `list`, `add`, `update`, and `delete` operations on `StudentsTable`.
+### Step 1: Create or Open Your Google Sheet
+1. Go to [sheets.google.com](https://sheets.google.com) signed into your Gmail account.
+2. Create a new blank spreadsheet (or open an existing one) and name it **StudentHub Records**.
+3. Rename the bottom sheet tab to `StudentsTable` (optional — `Code.gs` also creates it automatically if missing).
 
-### Step 1: Add the HTTP Trigger
-1. Go to **Create → Instant cloud flow → Skip**.
-2. Add the **When an HTTP request is received** trigger.
-3. Set **Who can trigger the flow** to **Anyone** (access is enforced by the flow's secret SAS URL plus the `x-shared-secret` header check below).
-4. Set **Method** to `POST` and paste this **Request Body JSON Schema**:
+### Step 2: Paste `Code.gs`
+1. In Google Sheets, open **Extensions → Apps Script**.
+2. Delete any starter code in `Code.gs` and paste the full contents of [`google-apps-script/Code.gs`](google-apps-script/Code.gs).
+3. Replace `'REPLACE_WITH_YOUR_SHARED_SECRET'` on line 19 with a strong secret string (for example: `studenthub-secret-2026`).
+4. Click **Save** (`Cmd + S` / `Ctrl + S`).
 
-```json
-{
-  "type": "object",
-  "properties": {
-    "action": { "type": "string" },
-    "StudentID": { "type": "string" },
-    "StudentName": { "type": "string" },
-    "DateOfBirth": { "type": "string" },
-    "Subject": { "type": "string" }
-  },
-  "required": ["action"]
-}
-```
-
-### Step 2: Validate `x-shared-secret`
-Add a **Condition** action right after the trigger:
-- **Left value (Expression):** `triggerOutputs()?['headers']?['x-shared-secret']`
-- **Operator:** `is equal to`
-- **Right value:** your chosen secret string (must match `POWER_AUTOMATE_SHARED_SECRET` in `.env`)
-
-In **If no**:
-1. Add **Response** (`Status Code`: `401`, `Body`: `{ "success": false, "error": "Unauthorized" }`).
-2. Add **Terminate** (`Status`: `Succeeded`).
-
-### Step 3: Route CRUD Operations with a Switch
-In **If yes**, add a **Switch** action on `triggerBody()?['action']` with these cases using your Excel Online connector (`StudentsTable`):
-
-1. **Case `list`**:
-   - **List rows present in a table** on `StudentsTable` (set **DateTime Format** to `ISO 8601`).
-   - **Response** (`200`, `Content-Type: application/json`):
-     ```json
-     {
-       "students": @{body('List_rows_present_in_a_table')?['value']}
-     }
-     ```
-2. **Case `add`**:
-   - **Add a row into a table** on `StudentsTable` mapping `StudentID`, `StudentName`, `DateOfBirth`, and `Subject` from `triggerBody()`.
-   - **Response** (`201`, `Content-Type: application/json`):
-     ```json
-     { "success": true }
-     ```
-3. **Case `update`**:
-   - **Update a row** on `StudentsTable` with **Key Column** = `StudentID`, **Key Value** = `@{triggerBody()?['StudentID']}`, updating `StudentName`, `DateOfBirth`, and `Subject`.
-   - **Response** (`200`, `Content-Type: application/json`):
-     ```json
-     { "success": true }
-     ```
-4. **Case `delete`**:
-   - **Delete a row** on `StudentsTable` with **Key Column** = `StudentID`, **Key Value** = `@{triggerBody()?['StudentID']}`.
-   - **Response** (`200`, `Content-Type: application/json`):
-     ```json
-     { "success": true }
-     ```
-5. **Default**:
-   - **Response** (`400`): `{ "success": false, "error": "Unsupported action" }`
-
-### Step 4: Save & Copy the Flow URL
-Save the flow, expand **When an HTTP request is received**, and copy the generated **HTTP POST URL**.
+### Step 3: Deploy as a Web App
+1. Click **Deploy → New deployment**.
+2. Click the gear icon next to **Select type** and choose **Web app**.
+3. Configure:
+   - **Description:** `StudentHub API`
+   - **Execute as:** `Me`
+   - **Who has access:** `Anyone`
+4. Click **Deploy** → **Authorize access** → choose your Google account → click **Advanced → Go to ... (unsafe) → Allow** (required for your own unverified personal Apps Script).
+5. Copy the **Web app URL** (it ends in `/exec`).
 
 ---
 
@@ -198,8 +149,8 @@ Update `.env` (never commit `.env` to Git):
 
 ```env
 PORT=3000
-POWER_AUTOMATE_FLOW_URL=https://your-power-automate-http-trigger-url
-POWER_AUTOMATE_SHARED_SECRET=your-strong-shared-secret
+GOOGLE_APPS_SCRIPT_URL=https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec
+GOOGLE_APPS_SCRIPT_SECRET=studenthub-secret-2026
 ```
 
 ---
@@ -212,8 +163,8 @@ npm start
 ```
 
 1. Open [http://localhost:3000](http://localhost:3000) in your browser.
-2. Go to **Settings → Microsoft Excel Online via Power Automate**.
-3. Click **Test Connection** to confirm Express can reach your Power Automate flow and read `StudentsTable`.
+2. Go to **Settings → Google Sheets via Apps Script**.
+3. Click **Test Connection** to confirm Express can reach your Apps Script Web App and read `StudentsTable`.
 
 ---
 
@@ -225,18 +176,18 @@ npm start
    - **Subject:** `Computer Science`
 2. Click **Add Student**.
 3. Client-side validation checks required fields and past date of birth, then sends `POST /api/students`.
-4. Express validates all inputs, queries `StudentsTable` via Power Automate to determine the next unique `StudentID` (e.g., `STU-1005`), and sends `{ action: "add", StudentID, StudentName, DateOfBirth, Subject }` to Power Automate.
-5. Power Automate appends the row into `StudentsTable` in your OneDrive workbook.
-6. The UI shows a confirmation toast, reloads the student table, and refreshes all four dashboard statistic cards from live Excel records.
+4. Express validates all inputs, reads `StudentsTable` via Apps Script to determine the next unique `StudentID` (e.g., `STU-1005`), and sends `{ action: "add", StudentID, StudentName, DateOfBirth, Subject, secret }` to Apps Script.
+5. `Code.gs` appends the row to `StudentsTable` in your Google Sheet.
+6. The UI shows a confirmation toast, reloads the table, and refreshes all four dashboard statistic cards from live Google Sheets data.
 
 ---
 
 ## 🔄 CRUD Operations & Export Functionality
 
-| Operation | Flow Action | API Endpoint | Behaviour |
+| Operation | Apps Script Action | API Endpoint | Behaviour |
 |---|---|---|---|
 | **Create (Add)** | `add` | `POST /api/students` | Validates inputs, assigns unique `StudentID` (or checks uniqueness with `409` if supplied), appends row to `StudentsTable` |
-| **Read (List / One)** | `list` | `GET /api/students`, `GET /api/students/:studentId` | Fetches live rows from `StudentsTable`, normalizes Excel dates, supports `?search=` and `?subject=` |
+| **Read (List / One)** | `list` | `GET /api/students`, `GET /api/students/:studentId` | Fetches live rows from `StudentsTable`, normalizes dates, supports `?search=` and `?subject=` |
 | **Update** | `update` | `PUT /api/students/:studentId` | Validates inputs, verifies `StudentID` exists, updates `StudentName`, `DateOfBirth`, `Subject` in `StudentsTable` |
 | **Delete** | `delete` | `DELETE /api/students/:studentId` | Verifies `StudentID` exists and deletes the matching row from `StudentsTable` |
 | **Export** | `list` | `GET /api/export` | Builds a styled `.xlsx` report via ExcelJS (`?subject=`, `?dateFormat=`, `?includeSummary=`, `?freezeHeader=`) |
@@ -247,13 +198,13 @@ npm start
 
 Previously recorded students (`STU-1001` through `STU-1004`) are preserved in `migration-data.json`.
 
-Once `.env` is configured and your Power Automate flow is active, you can optionally run:
+Once `.env` is configured and your Apps Script Web App is deployed, run:
 
 ```bash
 npm run import-records
 ```
 
-This script reads `StudentsTable` first and inserts only any `StudentID` from `migration-data.json` that is not already present, ensuring existing workbook rows are preserved.
+This script reads `StudentsTable` first and inserts only any `StudentID` from `migration-data.json` that is not already present, ensuring existing Google Sheet rows are preserved.
 
 ---
 
@@ -261,16 +212,16 @@ This script reads `StudentsTable` first and inserts only any `StudentID` from `m
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/health` | Server health and Power Automate configuration flag |
-| `GET` | `/api/power-automate/status` | Live Power Automate & `StudentsTable` connection status (no secrets returned) |
-| `POST` | `/api/power-automate/test-connection` | Trigger a live connection check against `StudentsTable` |
-| `GET` | `/api/students` | List all students from Excel (`?search=` `?subject=`) |
+| `GET` | `/api/health` | Server health and Google Apps Script configuration flag |
+| `GET` | `/api/google-sheets/status` | Live Google Sheets & `StudentsTable` connection status (no secrets returned) |
+| `POST` | `/api/google-sheets/test-connection` | Trigger a live connection check against `StudentsTable` |
+| `GET` | `/api/students` | List all students from Google Sheets (`?search=` `?subject=`) |
 | `GET` | `/api/students/:studentId` | Get a single student by `StudentID` |
 | `POST` | `/api/students` | Validate and add a new student to `StudentsTable` |
 | `PUT` | `/api/students/:studentId` | Validate and update an existing student by `StudentID` |
 | `DELETE` | `/api/students/:studentId` | Delete a student by `StudentID` |
-| `GET` | `/api/stats` | Dashboard totals and per-subject counts from live Excel rows |
-| `GET` | `/api/recent` | Latest 3 student registrations from Excel |
+| `GET` | `/api/stats` | Dashboard totals and per-subject counts from live Google Sheets rows |
+| `GET` | `/api/recent` | Latest 3 student registrations from Google Sheets |
 | `GET` | `/api/export` | Download formatted `.xlsx` workbook via ExcelJS |
 | `GET` | `/api/settings` | Retrieve active academic term and `StudentID` prefix |
 | `PUT` | `/api/settings` | Update active academic term and `StudentID` prefix |

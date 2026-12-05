@@ -6,7 +6,7 @@ const path = require('path');
 const cors = require('cors');
 const ExcelJS = require('exceljs');
 
-const powerAutomate = require('./powerAutomate');
+const googleSheets = require('./googleSheets');
 
 const app = express();
 const PORT = Number.parseInt(process.env.PORT || '3000', 10);
@@ -129,7 +129,7 @@ function validateStudentIdParam(studentId) {
 // ─── Error wrapper ────────────────────────────────────────────────────────────
 function apiError(res, err) {
   console.error('[API Error]', err.code || 'INTERNAL_ERROR', err.message);
-  if (err instanceof powerAutomate.PowerAutomateError) {
+  if (err instanceof googleSheets.GoogleSheetsError) {
     return res.status(err.statusCode).json({
       error: err.message,
       code: err.code,
@@ -142,35 +142,35 @@ function apiError(res, err) {
 }
 
 // ════════════════════════════════════════════════════════════════════════════
-// HEALTH & POWER AUTOMATE INTEGRATION ROUTES
+// HEALTH & GOOGLE SHEETS INTEGRATION ROUTES
 // ════════════════════════════════════════════════════════════════════════════
 
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
-    configured: powerAutomate.isConfigured(),
-    tableName: powerAutomate.TABLE_NAME,
+    configured: googleSheets.isConfigured(),
+    tableName: googleSheets.TABLE_NAME,
   });
 });
 
-app.get('/api/power-automate/status', async (req, res) => {
+app.get('/api/google-sheets/status', async (req, res) => {
   try {
-    const status = await powerAutomate.getStatus();
+    const status = await googleSheets.getStatus();
     res.json(status);
   } catch (err) {
     res.status(500).json({
-      configured: powerAutomate.isConfigured(),
+      configured: googleSheets.isConfigured(),
       connected: false,
       status: 'error',
-      tableName: powerAutomate.TABLE_NAME,
-      message: 'Failed to check Power Automate status.',
+      tableName: googleSheets.TABLE_NAME,
+      message: 'Failed to check Google Sheets status.',
     });
   }
 });
 
-app.post('/api/power-automate/test-connection', async (req, res) => {
+app.post('/api/google-sheets/test-connection', async (req, res) => {
   try {
-    const status = await powerAutomate.getStatus();
+    const status = await googleSheets.getStatus();
     if (!status.configured) {
       return res.status(503).json({
         success: false,
@@ -187,7 +187,7 @@ app.post('/api/power-automate/test-connection', async (req, res) => {
     }
     return res.json({
       success: true,
-      message: `Connected to ${status.tableName} via Power Automate (${status.rowCount} record(s) found).`,
+      message: `Connected to ${status.tableName} in Google Sheets (${status.rowCount} record(s) found).`,
       tableName: status.tableName,
       rowCount: status.rowCount,
     });
@@ -197,7 +197,7 @@ app.post('/api/power-automate/test-connection', async (req, res) => {
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-// STUDENT ROUTES — persisted in OneDrive Excel (StudentsTable) via Power Automate
+// STUDENT ROUTES — persisted in Google Sheets (StudentsTable) via Apps Script
 // ════════════════════════════════════════════════════════════════════════════
 
 // POST /api/students — ADD student
@@ -211,7 +211,7 @@ app.post('/api/students', async (req, res) => {
   try {
     let studentId = payload.student_id;
     if (studentId) {
-      const existing = await powerAutomate.getStudentById(studentId);
+      const existing = await googleSheets.getStudentById(studentId);
       if (existing) {
         return res.status(409).json({
           error: `StudentID "${studentId}" already exists.`,
@@ -219,10 +219,10 @@ app.post('/api/students', async (req, res) => {
         });
       }
     } else {
-      studentId = await powerAutomate.generateStudentId(appSettings.id_prefix);
+      studentId = await googleSheets.generateStudentId(appSettings.id_prefix);
     }
 
-    const student = await powerAutomate.addStudent({
+    const student = await googleSheets.addStudent({
       student_id: studentId,
       name: payload.name,
       dob: payload.dob,
@@ -243,7 +243,7 @@ app.post('/api/students', async (req, res) => {
 app.get('/api/students', async (req, res) => {
   const { subject, search } = req.query;
   try {
-    let rows = await powerAutomate.listStudents();
+    let rows = await googleSheets.listStudents();
 
     if (subject && subject !== 'All') {
       rows = rows.filter((r) => r.subject === subject);
@@ -276,7 +276,7 @@ app.get('/api/students/:studentId', async (req, res) => {
   }
 
   try {
-    const student = await powerAutomate.getStudentById(studentId);
+    const student = await googleSheets.getStudentById(studentId);
     if (!student) {
       return res.status(404).json({ error: `Student "${studentId}" not found.` });
     }
@@ -303,12 +303,12 @@ app.put('/api/students/:studentId', async (req, res) => {
   }
 
   try {
-    const existing = await powerAutomate.getStudentById(studentId);
+    const existing = await googleSheets.getStudentById(studentId);
     if (!existing) {
       return res.status(404).json({ error: `Student "${studentId}" not found.` });
     }
 
-    const updated = await powerAutomate.updateStudent({
+    const updated = await googleSheets.updateStudent({
       student_id: studentId,
       name: payload.name,
       dob: payload.dob,
@@ -333,12 +333,12 @@ app.delete('/api/students/:studentId', async (req, res) => {
   }
 
   try {
-    const existing = await powerAutomate.getStudentById(studentId);
+    const existing = await googleSheets.getStudentById(studentId);
     if (!existing) {
       return res.status(404).json({ error: `Student "${studentId}" not found.` });
     }
 
-    await powerAutomate.deleteStudent(studentId);
+    await googleSheets.deleteStudent(studentId);
     return res.json({
       success: true,
       message: 'Student deleted successfully.',
@@ -355,7 +355,7 @@ app.delete('/api/students/:studentId', async (req, res) => {
 
 app.get('/api/stats', async (req, res) => {
   try {
-    const all = await powerAutomate.listStudents();
+    const all = await googleSheets.listStudents();
     return res.json({
       success: true,
       total: all.length,
@@ -370,7 +370,7 @@ app.get('/api/stats', async (req, res) => {
 
 app.get('/api/recent', async (req, res) => {
   try {
-    const all = await powerAutomate.listStudents();
+    const all = await googleSheets.listStudents();
     const sorted = [...all].sort((a, b) =>
       b.student_id.localeCompare(a.student_id, undefined, { numeric: true })
     );
@@ -427,7 +427,7 @@ app.put('/api/settings', (req, res) => {
 app.get('/api/export', async (req, res) => {
   const { subject, dateFormat, includeSummary, freezeHeader } = req.query;
   try {
-    let students = await powerAutomate.listStudents();
+    let students = await googleSheets.listStudents();
     if (subject && subject !== 'All') {
       students = students.filter((s) => s.subject === subject);
     }
@@ -530,11 +530,11 @@ app.get('*', (req, res) => {
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`\n✅  StudentHub running at http://localhost:${PORT}`);
-    if (!powerAutomate.isConfigured()) {
-      console.log('⚠️   Power Automate is not configured.');
-      console.log('    Set POWER_AUTOMATE_FLOW_URL and POWER_AUTOMATE_SHARED_SECRET in .env\n');
+    if (!googleSheets.isConfigured()) {
+      console.log('⚠️   Google Sheets Apps Script is not configured.');
+      console.log('    Set GOOGLE_APPS_SCRIPT_URL and GOOGLE_APPS_SCRIPT_SECRET in .env\n');
     } else {
-      console.log('⚡  Power Automate configured. All student data served from Excel Online (StudentsTable).\n');
+      console.log('📊  Google Sheets configured. All student data served from Google Sheets (StudentsTable).\n');
     }
   });
 }
